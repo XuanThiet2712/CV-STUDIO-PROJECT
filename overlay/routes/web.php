@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AiController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\OrderController;
@@ -48,6 +49,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
     Route::post('/orders', [OrderController::class, 'store'])->name('orders.store');
     Route::delete('/orders/{order}', [OrderController::class, 'destroy'])->name('orders.destroy');
+    Route::get('/cvs/{cv}/ai', [AiController::class, 'show'])->name('ai.show');
+    Route::post('/cvs/{cv}/ai', [AiController::class, 'run'])->middleware('throttle:5,1')->name('ai.run');
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 });
 

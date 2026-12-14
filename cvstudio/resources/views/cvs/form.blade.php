@@ -25,6 +25,7 @@
     <div class="d-flex gap-2 mt-3">
         <button class="btn btn-primary">Lưu CV</button>
         <button type="button" class="btn btn-outline-primary" onclick="window.print()">Xuất PDF</button>
+        @if ($cv->exists)<a class="btn btn-outline-primary" href="{{ route('ai.show', $cv) }}">Trợ lý AI</a>@endif
         <a class="btn btn-link" href="{{ route('cvs.index') }}">Danh sách</a>
     </div>
 </form>
