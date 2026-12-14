@@ -20,6 +20,7 @@
                     @endforeach
                     @auth
                         <a class="nav-link" href="{{ route('cvs.index') }}">CV của tôi</a>
+                        <a class="nav-link" href="{{ route('cart.index') }}">Giỏ hàng ({{ count(session('cart', [])) }})</a>
                         <a class="nav-link" href="{{ route('dashboard') }}">Trang cá nhân</a>
                         <form method="post" action="{{ route('logout') }}">@csrf<button class="nav-link btn btn-link">Đăng xuất</button></form>
                     @else

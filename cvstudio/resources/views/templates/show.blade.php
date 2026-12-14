@@ -8,6 +8,16 @@
         <h1 class="fw-bold">{{ $template->name }}</h1>
         <p class="lead text-secondary">{{ $template->description }}</p>
         <p class="h3 text-primary mb-4">{{ $template->priceLabel() }}</p>
+        @auth
+            @php($status = \App\Models\Order::templateStatuses(auth()->id())[$template->id] ?? null)
+            @if ($status)
+                <a class="btn btn-success me-2" href="{{ route('orders.index') }}">{{ $status === 'paid' ? 'Bạn đã sở hữu' : 'Đang chờ xác nhận' }}</a>
+            @else
+                <form class="d-inline" method="post" action="{{ route('cart.add', $template) }}">@csrf<button class="btn btn-primary me-2">Thêm vào giỏ</button></form>
+            @endif
+        @else
+            <a class="btn btn-primary me-2" href="{{ route('login') }}">Đăng nhập để mua</a>
+        @endauth
         <a class="btn btn-outline-primary" href="{{ route('templates.index') }}">← Quay lại danh sách</a>
     </div>
 </div>
