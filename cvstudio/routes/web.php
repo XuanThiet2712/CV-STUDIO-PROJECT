@@ -9,6 +9,9 @@ use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\TemplateController;
+use App\Http\Controllers\Admin\AdminController;
+use App\Http\Controllers\Admin\TemplateController as AdminTemplateController;
+use App\Http\Middleware\EnsureAdmin;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [PageController::class, 'home'])->name('home');
@@ -46,4 +49,13 @@ Route::middleware('auth')->group(function () {
     Route::post('/orders', [OrderController::class, 'store'])->name('orders.store');
     Route::delete('/orders/{order}', [OrderController::class, 'destroy'])->name('orders.destroy');
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+});
+
+Route::middleware(['auth', EnsureAdmin::class])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/', [AdminController::class, 'dashboard'])->name('dashboard');
+    Route::get('/orders', [AdminController::class, 'orders'])->name('orders');
+    Route::put('/orders/{order}', [AdminController::class, 'approve'])->name('orders.approve');
+    Route::get('/users', [AdminController::class, 'users'])->name('users');
+    Route::get('/messages', [AdminController::class, 'messages'])->name('messages');
+    Route::resource('templates', AdminTemplateController::class)->except('show', 'create');
 });

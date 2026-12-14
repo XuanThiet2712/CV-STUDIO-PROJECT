@@ -1,0 +1,48 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\ContactMessage;
+use App\Models\Order;
+use App\Models\Template;
+use App\Models\User;
+
+class AdminController extends Controller
+{
+    public function dashboard()
+    {
+        return view('admin.dashboard', ['stats' => [
+            'Người dùng' => User::count(),
+            'Mẫu CV' => Template::count(),
+            'Đơn chờ duyệt' => Order::where('status', 'pending')->count(),
+            'Doanh thu' => number_format(Order::where('status', 'paid')->sum('total'), 0, ',', '.').' ₫',
+        ]]);
+    }
+
+    public function orders()
+    {
+        $orders = Order::with('items')->latest()->paginate(20);
+        $emails = User::whereIn('id', $orders->pluck('user_id'))->pluck('email', 'id');
+
+        return view('admin.orders', compact('orders', 'emails'));
+    }
+
+    public function approve(Order $order)
+    {
+        abort_unless($order->status === 'pending', 422);
+        $order->update(['status' => 'paid']);
+
+        return back()->with('status', 'Đã duyệt đơn.');
+    }
+
+    public function users()
+    {
+        return view('admin.users', ['users' => User::latest()->paginate(20)]);
+    }
+
+    public function messages()
+    {
+        return view('admin.messages', ['messages' => ContactMessage::latest()->paginate(20)]);
+    }
+}
