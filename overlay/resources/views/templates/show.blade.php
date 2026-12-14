@@ -9,6 +9,9 @@
         <p class="lead text-secondary">{{ $template->description }}</p>
         <p class="h3 text-primary mb-4">{{ $template->priceLabel() }}</p>
         @auth
+            @if (\App\Models\Template::availableFor(auth()->id())->contains($template))
+                <a class="btn btn-primary me-2" href="{{ route('cvs.create', ['template' => $template->id]) }}">Dùng mẫu này</a>
+            @endif
             @php($status = \App\Models\Order::templateStatuses(auth()->id())[$template->id] ?? null)
             @if ($status)
                 <a class="btn btn-success me-2" href="{{ route('orders.index') }}">{{ $status === 'paid' ? 'Bạn đã sở hữu' : 'Đang chờ xác nhận' }}</a>

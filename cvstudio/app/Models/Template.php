@@ -6,7 +6,15 @@ use Illuminate\Database\Eloquent\Model;
 
 class Template extends Model
 {
-    protected $fillable = ['name', 'description', 'price'];
+    protected $fillable = ['name', 'description', 'price', 'style'];
+
+    // Mẫu người dùng được phép áp dụng: miễn phí hoặc đã thanh toán
+    public static function availableFor(int $userId)
+    {
+        $owned = array_keys(Order::templateStatuses($userId), 'paid');
+
+        return static::where('price', 0)->orWhereIn('id', $owned)->orderBy('name')->get();
+    }
 
     public function priceLabel(): string
     {

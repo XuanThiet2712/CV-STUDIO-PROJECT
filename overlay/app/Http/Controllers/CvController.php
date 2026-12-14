@@ -17,6 +17,7 @@ class CvController extends Controller
     public function create(Request $request)
     {
         $cv = new Cv(['title' => 'CV của tôi', 'color' => '#4F46E5', 'font' => 'Inter', 'layout' => 'one',
+            'template_id' => $request->integer('template') ?: null,
             'data' => ['name' => $request->user()->name, 'email' => $request->user()->email]]);
 
         return view('cvs.form', compact('cv'));

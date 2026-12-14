@@ -10,6 +10,12 @@
     @if ($cv->exists) @method('PUT') @endif
     <label class="form-label">Tên bản CV</label>
     <input class="form-control mb-2" name="title" value="{{ old('title', $cv->title) }}" required>
+    <select class="form-select mb-2" name="template_id" aria-label="Mẫu CV">
+        <option value="" data-style="classic">Mẫu mặc định</option>
+        @php($list = \App\Models\Template::availableFor(auth()->id()))
+        @if ($cv->template && ! $list->contains($cv->template)) @php($list->push($cv->template)) @endif
+        @foreach ($list as $item)<option value="{{ $item->id }}" data-style="{{ $item->style }}" @selected(old('template_id', $cv->template_id) == $item->id)>{{ $item->name }}</option>@endforeach
+    </select>
     <div class="row g-2 mb-3">
         <div class="col-2"><input type="color" class="form-control form-control-color w-100" name="color" value="{{ old('color', $cv->color) }}" title="Màu"></div>
         <div class="col-5"><select class="form-select" name="font">@foreach (['Inter', 'Arial', 'Georgia'] as $font)<option @selected(old('font', $cv->font) === $font)>{{ $font }}</option>@endforeach</select></div>
@@ -37,6 +43,7 @@
 <script>
 const form = document.getElementById('cv'), paper = document.getElementById('paper');
 function render() {
+    paper.className = form.elements.template_id.selectedOptions[0].dataset.style;
     paper.style.setProperty('--accent', form.color.value);
     paper.style.fontFamily = form.elements.font.value;
     paper.querySelectorAll('[data-out]').forEach(el => el.textContent = form.elements[`data[${el.dataset.out}]`].value);

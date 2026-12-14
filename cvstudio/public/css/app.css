@@ -28,3 +28,8 @@ body { font-family: Inter, system-ui, sans-serif; background: #F9FAFB; color: #1
     .col-lg-7 { width: 100%; }
     * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+#paper.modern header { background: var(--accent); margin: -40px -40px 24px; padding: 32px 40px 16px; color: #fff; }
+#paper.modern h1 { color: #fff; }
+#paper.expert header { text-align: center; border-bottom: 1px solid var(--accent); }
+#paper.expert h3 { border-bottom: 1px solid var(--accent); padding-bottom: 4px; }
+@media print { #paper.modern header { margin: 0 0 24px; } }

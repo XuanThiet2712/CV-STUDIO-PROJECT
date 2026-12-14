@@ -6,7 +6,8 @@
     @if ($editing->exists) @method('PUT') @endif
     <div class="row g-2">
         <div class="col-md-3"><input class="form-control" name="name" placeholder="Tên mẫu" value="{{ old('name', $editing->name) }}" required></div>
-        <div class="col-md-5"><input class="form-control" name="description" placeholder="Mô tả" value="{{ old('description', $editing->description) }}" required></div>
+        <div class="col-md-3"><input class="form-control" name="description" placeholder="Mô tả" value="{{ old('description', $editing->description) }}" required></div>
+        <div class="col-md-2"><select class="form-select" name="style" aria-label="Kiểu trình bày">@foreach (['classic' => 'Cơ bản', 'modern' => 'Hiện đại', 'expert' => 'Chuyên gia'] as $value => $label)<option value="{{ $value }}" @selected(old('style', $editing->style) === $value)>{{ $label }}</option>@endforeach</select></div>
         <div class="col-md-2"><input class="form-control" type="number" min="0" name="price" placeholder="Giá (₫)" value="{{ old('price', $editing->price) }}" required></div>
         <div class="col-md-2"><button class="btn btn-primary w-100">{{ $editing->exists ? 'Lưu' : 'Thêm' }}</button></div>
     </div>

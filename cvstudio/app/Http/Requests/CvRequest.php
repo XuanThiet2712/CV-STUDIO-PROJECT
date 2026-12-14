@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Template;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class CvRequest extends FormRequest
 {
@@ -20,6 +22,10 @@ class CvRequest extends FormRequest
             'layout' => ['required', 'in:one,two'],
             'data' => ['required', 'array'],
         ];
+
+        $allowed = Template::availableFor($this->user()->id)->pluck('id')
+            ->push($this->route('cv')?->template_id)->filter()->all();
+        $rules['template_id'] = ['nullable', Rule::in($allowed)];
 
         foreach (['name', 'job', 'email', 'phone', 'address', 'summary', 'education', 'experience', 'skills', 'projects', 'certificates'] as $field) {
             $rules["data.$field"] = ['nullable', 'string', 'max:3000'];

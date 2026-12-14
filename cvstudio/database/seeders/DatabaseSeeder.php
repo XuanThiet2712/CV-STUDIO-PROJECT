@@ -12,11 +12,11 @@ class DatabaseSeeder extends Seeder
     {
         // Dữ liệu mẫu, chỉ thêm khi bảng còn trống
         if (! Template::exists()) foreach ([
-            ['Cơ bản', 'Một cột, rõ ràng, hợp với sinh viên.', 0],
-            ['Hiện đại', 'Hai cột, làm nổi bật kỹ năng và dự án.', 49000],
-            ['Chuyên gia', 'Tập trung vào kinh nghiệm và thành tích.', 79000],
-        ] as [$name, $description, $price]) {
-            Template::updateOrCreate(compact('name'), compact('description', 'price'));
+            ['Cơ bản', 'Một cột, rõ ràng, hợp với sinh viên.', 0, 'classic'],
+            ['Hiện đại', 'Hai cột, làm nổi bật kỹ năng và dự án.', 49000, 'modern'],
+            ['Chuyên gia', 'Tập trung vào kinh nghiệm và thành tích.', 79000, 'expert'],
+        ] as [$name, $description, $price, $style]) {
+            Template::updateOrCreate(compact('name'), compact('description', 'price', 'style'));
         }
 
         if (! Plan::exists()) foreach ([
