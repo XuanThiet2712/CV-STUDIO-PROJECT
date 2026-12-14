@@ -1,0 +1,13 @@
+:root { --bs-primary: #4F46E5; --bs-primary-rgb: 79, 70, 229; }
+body { font-family: Inter, system-ui, sans-serif; background: #F9FAFB; color: #111827; }
+.card, .btn, .form-control, .form-select { border-radius: 10px; }
+.btn-primary { --bs-btn-bg: #4F46E5; --bs-btn-border-color: #4F46E5; --bs-btn-hover-bg: #4338CA; --bs-btn-hover-border-color: #4338CA; --bs-btn-active-bg: #3730A3; }
+.btn-outline-primary { --bs-btn-color: #4F46E5; --bs-btn-border-color: #4F46E5; --bs-btn-hover-bg: #4F46E5; --bs-btn-hover-border-color: #4F46E5; --bs-btn-active-bg: #4338CA; }
+.lift { transition: transform .2s, box-shadow .2s; overflow: hidden; }
+.lift:hover { transform: translateY(-4px); box-shadow: 0 12px 28px rgba(17,24,39,.1); }
+.preview { background: #EEF2FF; padding: 24px 24px 0; height: 220px; overflow: hidden; }
+.preview.hero { height: 400px; padding: 36px 48px 0; }
+.paper { background: #fff; height: 100%; padding: 20px; box-shadow: 0 4px 18px rgba(17,24,39,.08); }
+.paper b, .paper i { display: block; border-radius: 4px; height: 8px; margin-bottom: 10px; background: #E5E7EB; }
+.paper b { width: 45%; background: #4F46E5; margin-top: 8px; }
+.paper i:nth-of-type(even) { width: 80%; }

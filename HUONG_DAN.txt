@@ -1,0 +1,3 @@
+1. Mo XAMPP, bam Start o MySQL.
+2. Bam dup file CHAY.bat (can Internet o lan dau).
+3. Trinh duyet tu mo http://127.0.0.1:8000 (neu bao loi ket noi, doi vai giay roi tai lai trang).
