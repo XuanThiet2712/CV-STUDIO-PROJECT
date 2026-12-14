@@ -21,6 +21,12 @@
         <div class="col-5"><select class="form-select" name="font">@foreach (['Inter', 'Arial', 'Georgia'] as $font)<option @selected(old('font', $cv->font) === $font)>{{ $font }}</option>@endforeach</select></div>
         <div class="col-5"><select class="form-select" name="layout">@foreach (['one' => 'Một cột', 'two' => 'Hai cột'] as $value => $label)<option value="{{ $value }}" @selected(old('layout', $cv->layout) === $value)>{{ $label }}</option>@endforeach</select></div>
     </div>
+    <label class="form-label" for="photo">Ảnh đại diện</label>
+    <div class="input-group mb-2">
+        <input type="file" id="photo" class="form-control" accept="image/*">
+        <button type="button" id="removePhoto" class="btn btn-outline-danger">Bỏ ảnh</button>
+    </div>
+    <input type="hidden" name="data[photo]" value="{{ old('data.photo', $cv->data['photo'] ?? '') }}">
     @foreach (['name' => 'Họ tên', 'job' => 'Vị trí ứng tuyển', 'email' => 'Email', 'phone' => 'Điện thoại', 'address' => 'Địa chỉ'] as $field => $label)
         <input class="form-control mb-2" name="data[{{ $field }}]" value="{{ old("data.$field", $cv->data[$field] ?? '') }}" placeholder="{{ $label }}" aria-label="{{ $label }}">
     @endforeach
@@ -36,7 +42,7 @@
     </div>
 </form>
 <div class="col-lg-7"><div id="paper">
-    <header><h1 data-out="name"></h1><h2 data-out="job"></h2><p><span data-out="email"></span> <span data-out="phone"></span> <span data-out="address"></span></p></header>
+    <header><img id="avatar" alt="Ảnh đại diện" hidden><h1 data-out="name"></h1><h2 data-out="job"></h2><p><span data-out="email"></span> <span data-out="phone"></span> <span data-out="address"></span></p></header>
     <div id="sections"></div>
 </div></div>
 </div>
@@ -47,6 +53,9 @@ function render() {
     paper.style.setProperty('--accent', form.color.value);
     paper.style.fontFamily = form.elements.font.value;
     paper.querySelectorAll('[data-out]').forEach(el => el.textContent = form.elements[`data[${el.dataset.out}]`].value);
+    const avatar = document.getElementById('avatar'), photo = form.elements['data[photo]'].value;
+    avatar.hidden = !photo;
+    if (photo) avatar.src = photo;
     const box = document.getElementById('sections');
     box.className = form.layout.value;
     box.replaceChildren(...[...form.querySelectorAll('textarea')].filter(t => t.value.trim()).map(t => {
@@ -58,6 +67,29 @@ function render() {
     }));
 }
 form.addEventListener('input', render);
+document.getElementById('photo').addEventListener('change', async e => {
+    if (!e.target.files[0]) return;
+    try {
+        const img = await createImageBitmap(e.target.files[0]);
+        const canvas = Object.assign(document.createElement('canvas'), { width: 300, height: 400 });
+        const scale = Math.max(300 / img.width, 400 / img.height);
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, 300, 400);
+        ctx.drawImage(img, (300 - img.width * scale) / 2, (400 - img.height * scale) / 2, img.width * scale, img.height * scale);
+        form.elements['data[photo]'].value = canvas.toDataURL('image/jpeg', 0.85);
+        render();
+    } catch {
+        e.target.setCustomValidity('Không đọc được ảnh này.');
+        e.target.reportValidity();
+        e.target.setCustomValidity('');
+    }
+});
+document.getElementById('removePhoto').addEventListener('click', () => {
+    form.elements['data[photo]'].value = '';
+    document.getElementById('photo').value = '';
+    render();
+});
 render();
 </script>
 @endsection

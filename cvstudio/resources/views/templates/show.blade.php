@@ -9,6 +9,7 @@
         <p class="lead text-secondary">{{ $template->description }}</p>
         <p class="h3 text-primary mb-4">{{ $template->priceLabel() }}</p>
         @auth
+            <form class="d-inline" method="post" action="{{ route('favorites.toggle', $template) }}">@csrf<button class="btn btn-outline-danger me-2">{{ \Illuminate\Support\Facades\DB::table('favorites')->where(['user_id' => auth()->id(), 'template_id' => $template->id])->exists() ? '♥ Bỏ yêu thích' : '♡ Yêu thích' }}</button></form>
             @if (\App\Models\Template::availableFor(auth()->id())->contains($template))
                 <a class="btn btn-primary me-2" href="{{ route('cvs.create', ['template' => $template->id]) }}">Dùng mẫu này</a>
             @endif

@@ -31,6 +31,9 @@ class CvRequest extends FormRequest
             $rules["data.$field"] = ['nullable', 'string', 'max:3000'];
         }
 
+        // Ảnh đã được trình duyệt thu nhỏ thành JPEG trước khi gửi
+        $rules['data.photo'] = ['nullable', 'string', 'max:300000', 'regex:#^data:image/jpeg;base64,[A-Za-z0-9+/=]+$#'];
+
         return $rules;
     }
 }
