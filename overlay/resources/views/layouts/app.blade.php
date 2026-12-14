@@ -6,7 +6,7 @@
     <title>@yield('title', 'CV Studio')</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="{{ asset('css/app.css') }}?v=2" rel="stylesheet">
+    <link href="{{ asset('css/app.css') }}?v=3" rel="stylesheet">
 </head>
 <body class="d-flex flex-column min-vh-100">
     <nav class="navbar navbar-expand-md bg-white border-bottom sticky-top">
@@ -19,6 +19,7 @@
                         <a class="nav-link @if(request()->routeIs($route)) active fw-semibold @endif" href="{{ route($route) }}">{{ $label }}</a>
                     @endforeach
                     @auth
+                        <a class="nav-link" href="{{ route('cvs.index') }}">CV của tôi</a>
                         <a class="nav-link" href="{{ route('dashboard') }}">Trang cá nhân</a>
                         <form method="post" action="{{ route('logout') }}">@csrf<button class="nav-link btn btn-link">Đăng xuất</button></form>
                     @else

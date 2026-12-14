@@ -1,0 +1,55 @@
+@extends('layouts.app')
+@section('title', 'Tạo CV')
+
+@section('content')
+@if (session('status'))<div class="alert alert-success no-print">{{ session('status') }}</div>@endif
+@if ($errors->any())<div class="alert alert-danger no-print">{{ $errors->first() }}</div>@endif
+<div class="row g-4">
+<form id="cv" class="col-lg-5 no-print" method="post" action="{{ $cv->exists ? route('cvs.update', $cv) : route('cvs.store') }}">
+    @csrf
+    @if ($cv->exists) @method('PUT') @endif
+    <label class="form-label">Tên bản CV</label>
+    <input class="form-control mb-2" name="title" value="{{ old('title', $cv->title) }}" required>
+    <div class="row g-2 mb-3">
+        <div class="col-2"><input type="color" class="form-control form-control-color w-100" name="color" value="{{ old('color', $cv->color) }}" title="Màu"></div>
+        <div class="col-5"><select class="form-select" name="font">@foreach (['Inter', 'Arial', 'Georgia'] as $font)<option @selected(old('font', $cv->font) === $font)>{{ $font }}</option>@endforeach</select></div>
+        <div class="col-5"><select class="form-select" name="layout">@foreach (['one' => 'Một cột', 'two' => 'Hai cột'] as $value => $label)<option value="{{ $value }}" @selected(old('layout', $cv->layout) === $value)>{{ $label }}</option>@endforeach</select></div>
+    </div>
+    @foreach (['name' => 'Họ tên', 'job' => 'Vị trí ứng tuyển', 'email' => 'Email', 'phone' => 'Điện thoại', 'address' => 'Địa chỉ'] as $field => $label)
+        <input class="form-control mb-2" name="data[{{ $field }}]" value="{{ old("data.$field", $cv->data[$field] ?? '') }}" placeholder="{{ $label }}" aria-label="{{ $label }}">
+    @endforeach
+    @foreach (['summary' => 'Mục tiêu nghề nghiệp', 'experience' => 'Kinh nghiệm', 'education' => 'Học vấn', 'projects' => 'Dự án', 'skills' => 'Kỹ năng', 'certificates' => 'Chứng chỉ'] as $field => $label)
+        <label class="form-label mt-2">{{ $label }}</label>
+        <textarea class="form-control" rows="3" name="data[{{ $field }}]" data-title="{{ $label }}">{{ old("data.$field", $cv->data[$field] ?? '') }}</textarea>
+    @endforeach
+    <div class="d-flex gap-2 mt-3">
+        <button class="btn btn-primary">Lưu CV</button>
+        <button type="button" class="btn btn-outline-primary" onclick="window.print()">Xuất PDF</button>
+        <a class="btn btn-link" href="{{ route('cvs.index') }}">Danh sách</a>
+    </div>
+</form>
+<div class="col-lg-7"><div id="paper">
+    <header><h1 data-out="name"></h1><h2 data-out="job"></h2><p><span data-out="email"></span> <span data-out="phone"></span> <span data-out="address"></span></p></header>
+    <div id="sections"></div>
+</div></div>
+</div>
+<script>
+const form = document.getElementById('cv'), paper = document.getElementById('paper');
+function render() {
+    paper.style.setProperty('--accent', form.color.value);
+    paper.style.fontFamily = form.elements.font.value;
+    paper.querySelectorAll('[data-out]').forEach(el => el.textContent = form.elements[`data[${el.dataset.out}]`].value);
+    const box = document.getElementById('sections');
+    box.className = form.layout.value;
+    box.replaceChildren(...[...form.querySelectorAll('textarea')].filter(t => t.value.trim()).map(t => {
+        const s = document.createElement('section'), h = document.createElement('h3'), p = document.createElement('p');
+        h.textContent = t.dataset.title;
+        p.textContent = t.value;
+        s.append(h, p);
+        return s;
+    }));
+}
+form.addEventListener('input', render);
+render();
+</script>
+@endsection
