@@ -18,6 +18,13 @@
                     @foreach (['templates.index' => 'Mẫu CV', 'pricing' => 'Bảng giá', 'about' => 'Giới thiệu', 'contact' => 'Liên hệ'] as $route => $label)
                         <a class="nav-link @if(request()->routeIs($route)) active fw-semibold @endif" href="{{ route($route) }}">{{ $label }}</a>
                     @endforeach
+                    @auth
+                        <a class="nav-link" href="{{ route('dashboard') }}">Trang cá nhân</a>
+                        <form method="post" action="{{ route('logout') }}">@csrf<button class="nav-link btn btn-link">Đăng xuất</button></form>
+                    @else
+                        <a class="nav-link" href="{{ route('login') }}">Đăng nhập</a>
+                        <a class="nav-link text-primary fw-semibold" href="{{ route('register') }}">Đăng ký</a>
+                    @endauth
                 </div>
             </div>
         </div>

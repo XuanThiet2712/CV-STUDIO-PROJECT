@@ -1,6 +1,9 @@
 <?php
 
+use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ContactController;
+use App\Http\Controllers\PasswordResetController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\TemplateController;
 use Illuminate\Support\Facades\Route;
@@ -12,3 +15,25 @@ Route::get('/pricing', [PageController::class, 'pricing'])->name('pricing');
 Route::view('/about', 'about')->name('about');
 Route::view('/contact', 'contact')->name('contact');
 Route::post('/contact', [ContactController::class, 'store'])->middleware('throttle:5,1')->name('contact.store');
+
+Route::middleware('guest')->group(function () {
+    Route::view('/register', 'auth.register')->name('register');
+    Route::view('/login', 'auth.login')->name('login');
+    Route::view('/forgot-password', 'auth.forgot')->name('password.request');
+    Route::get('/reset-password/{token}', [PasswordResetController::class, 'edit'])->name('password.reset');
+
+    Route::middleware('throttle:6,1')->group(function () {
+        Route::post('/register', [AuthController::class, 'register']);
+        Route::post('/login', [AuthController::class, 'login']);
+        Route::post('/forgot-password', [PasswordResetController::class, 'send'])->name('password.email');
+        Route::post('/reset-password', [PasswordResetController::class, 'update'])->name('password.update');
+    });
+});
+
+Route::middleware('auth')->group(function () {
+    Route::view('/dashboard', 'account.dashboard')->name('dashboard');
+    Route::view('/profile', 'account.profile')->name('profile');
+    Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::put('/profile/password', [ProfileController::class, 'password'])->name('profile.password');
+    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+});
