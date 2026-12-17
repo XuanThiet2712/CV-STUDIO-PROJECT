@@ -2,12 +2,16 @@
 @section('title', 'Quản trị - CV Studio')
 
 @section('content')
-<ul class="nav nav-pills mb-4">
+<div class="row g-4">
+<div class="col-md-3 col-lg-2"><ul class="nav flex-md-column admin-nav">
     @foreach (['admin.dashboard' => 'Thống kê', 'admin.orders' => 'Đơn hàng', 'admin.templates.index' => 'Mẫu CV', 'admin.users' => 'Người dùng', 'admin.messages' => 'Lời nhắn'] as $route => $label)
-        <li class="nav-item"><a class="nav-link @if(request()->routeIs($route)) active @endif" href="{{ route($route) }}">{{ $label }}</a></li>
+        <li class="nav-item"><a class="nav-link @if(request()->routeIs($route === 'admin.templates.index' ? 'admin.templates.*' : $route)) active @endif" href="{{ route($route) }}">{{ $label }}</a></li>
     @endforeach
-</ul>
+</ul></div>
+<div class="col-md-9 col-lg-10">
 @if (session('status'))<div class="alert alert-info">{{ session('status') }}</div>@endif
 @if ($errors->any())<div class="alert alert-danger">{{ $errors->first() }}</div>@endif
 @yield('panel')
+</div>
+</div>
 @endsection

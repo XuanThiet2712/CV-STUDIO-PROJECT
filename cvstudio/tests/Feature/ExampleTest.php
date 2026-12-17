@@ -64,4 +64,9 @@ class ExampleTest extends TestCase
         $this->actingAs($user)->get('/orders')->assertOk()
             ->assertSee('img.vietqr.io/image/TESTBANK-000', false)->assertSee($order->transferCode());
     }
+
+    public function test_security_headers_are_sent(): void
+    {
+        $this->get('/')->assertHeader('X-Content-Type-Options', 'nosniff')->assertHeader('X-Frame-Options', 'SAMEORIGIN');
+    }
 }
