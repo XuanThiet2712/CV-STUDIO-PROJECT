@@ -11,6 +11,17 @@
             <span class="badge {{ $order->status === 'paid' ? 'text-bg-success' : 'text-bg-warning' }}">{{ $order->status === 'paid' ? 'Đã sở hữu' : 'Chờ xác nhận thanh toán' }}</span>
         </div>
         <ul class="my-2">@foreach ($order->items as $item)<li><a href="{{ route('templates.show', $item->template_id) }}">{{ $item->name }}</a></li>@endforeach</ul>
+        @if ($order->status === 'pending')
+            @if ($order->qrUrl())
+                <div class="border-top pt-3 mb-3 text-center">
+                    <img src="{{ $order->qrUrl() }}" alt="Mã QR chuyển khoản đơn {{ $order->id }}" class="img-fluid" style="max-width: 260px">
+                    <p class="mb-0">Chuyển đúng số tiền, nội dung <strong>{{ $order->transferCode() }}</strong>.</p>
+                    <p class="small text-secondary mb-0">Đơn được duyệt thủ công sau khi kiểm tra tài khoản.</p>
+                </div>
+            @else
+                <p class="small text-secondary">Chưa cấu hình tài khoản nhận tiền.</p>
+            @endif
+        @endif
         <div class="d-flex justify-content-between align-items-center">
             <span>{{ number_format($order->total, 0, ',', '.') }} ₫</span>
             @if ($order->status === 'pending')

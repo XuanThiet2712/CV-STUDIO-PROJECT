@@ -10,7 +10,14 @@ class PasswordResetController extends Controller
 {
     public function send(Request $request)
     {
-        Password::sendResetLink($request->validate(['email' => ['required', 'email']]));
+        $data = $request->validate(['email' => ['required', 'email']]);
+
+        try {
+            Password::sendResetLink($data);
+        } catch (\Throwable $e) {
+            // Ghi lỗi gửi mail vào log, người dùng vẫn thấy thông báo chung
+            report($e);
+        }
 
         // Luôn trả cùng một thông báo để không lộ email nào đã đăng ký
         return back()->with('status', 'Nếu email tồn tại, liên kết đặt lại mật khẩu đã được gửi.');

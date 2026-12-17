@@ -5,7 +5,9 @@ namespace Tests\Feature;
 use App\Models\Cv;
 use App\Models\Template;
 use App\Models\User;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 class ExampleTest extends TestCase
@@ -40,5 +42,31 @@ class ExampleTest extends TestCase
         $this->actingAs(User::factory()->create())->post('/cvs', ['title' => 'A', 'color' => '#4F46E5',
             'font' => 'Inter', 'layout' => 'one', 'template_id' => $template->id, 'data' => ['name' => 'A']])
             ->assertSessionHasErrors('template_id');
+    }
+
+    public function test_reset_link_is_sent_in_vietnamese(): void
+    {
+        Notification::fake();
+        $user = User::factory()->create();
+
+        $this->post('/forgot-password', ['email' => $user->email])->assertSessionHas('status');
+
+        Notification::assertSentTo($user, ResetPassword::class,
+            fn ($mail) => $mail->toMail($user)->subject === 'Đặt lại mật khẩu CV Studio');
+    }
+
+    public function test_pending_order_shows_transfer_qr(): void
+    {
+        config(['payment' => ['bank' => 'TESTBANK', 'account' => '000', 'holder' => 'TEST']]);
+        $user = User::factory()->create();
+        $order = \App\Models\Order::create(['user_id' => $user->id, 'total' => 49000, 'status' => 'pending']);
+
+        $this->actingAs($user)->get('/orders')->assertOk()
+            ->assertSee('img.vietqr.io/image/TESTBANK-000', false)->assertSee($order->transferCode());
+    }
+
+    public function test_security_headers_are_sent(): void
+    {
+        $this->get('/')->assertHeader('X-Content-Type-Options', 'nosniff')->assertHeader('X-Frame-Options', 'SAMEORIGIN');
     }
 }

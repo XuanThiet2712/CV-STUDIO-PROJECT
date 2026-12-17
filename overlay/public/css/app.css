@@ -35,3 +35,5 @@ body { font-family: Inter, system-ui, sans-serif; background: #F9FAFB; color: #1
 @media print { #paper.modern header { margin: 0 0 24px; } }
 #avatar:not([hidden]) { float: right; width: 90px; height: 120px; object-fit: cover; margin: 0 0 8px 16px; border-radius: 8px; }
 #paper header { display: flow-root; }
+#paper header span:not(:empty) ~ span:not(:empty)::before { content: "• "; color: var(--accent); margin: 0 4px; }
+#paper.modern header span::before { color: #fff !important; }
