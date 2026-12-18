@@ -37,27 +37,39 @@ class TemplateController extends Controller
         $templates = $query->get();
 
         $selected = $templates->firstWhere('id', (int) ($filters['selected'] ?? 0)) ?? $templates->first();
-        $status = $selected && auth()->check() ? (Order::templateStatuses(auth()->id())[$selected->id] ?? null) : null;
-
         return view('templates.index', [
             'templates' => $templates,
             'filters' => $filters,
             'categories' => Category::orderBy('name')->get(),
-            'selected' => $selected,
-            'status' => $status,
-            'canUse' => $selected && auth()->check() && ((int) $selected->price === 0 || $status === 'paid'),
-            'inCart' => $selected && in_array($selected->id, session('cart', [])),
-            'ratingAvg' => $selected ? Review::where('template_id', $selected->id)->avg('rating') : null,
-            'ratingCount' => $selected ? Review::where('template_id', $selected->id)->count() : 0,
-        ]);
+        ] + $this->panelData($selected));
     }
 
     public function show(Template $template)
     {
+        $template->loadMissing('category');
         $reviews = Review::with('user')->where('template_id', $template->id)->latest()->get();
         $canReview = auth()->check()
             && (Order::templateStatuses(auth()->id())[$template->id] ?? null) === 'paid';
 
-        return view('templates.show', compact('template', 'reviews', 'canReview'));
+        return view('templates.show', compact('template', 'reviews', 'canReview') + $this->panelData($template));
+    }
+
+    // Dữ liệu cho khung "Mẫu đang chọn" (dùng ở trang danh sách và trang chi tiết)
+    private function panelData(?Template $selected): array
+    {
+        if (! $selected) {
+            return ['selected' => null, 'status' => null, 'canUse' => false, 'inCart' => false, 'ratingAvg' => null, 'ratingCount' => 0];
+        }
+
+        $status = auth()->check() ? (Order::templateStatuses(auth()->id())[$selected->id] ?? null) : null;
+
+        return [
+            'selected' => $selected,
+            'status' => $status,
+            'canUse' => auth()->check() && ((int) $selected->price === 0 || $status === 'paid'),
+            'inCart' => in_array($selected->id, session('cart', [])),
+            'ratingAvg' => Review::where('template_id', $selected->id)->avg('rating'),
+            'ratingCount' => Review::where('template_id', $selected->id)->count(),
+        ];
     }
 }

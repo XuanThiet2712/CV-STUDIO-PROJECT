@@ -183,4 +183,12 @@ class ExampleTest extends TestCase
         $this->get('/templates?selected='.$b->id)->assertOk()->assertSee('Mo ta B')->assertSee('Đăng nhập để dùng mẫu này');
         $this->get('/templates?style=classic')->assertSee('Mau A')->assertDontSee('Mau B');
     }
+
+    public function test_template_detail_page_shows_buy_panel(): void
+    {
+        $template = Template::create(['name' => 'Chi tiet A', 'description' => 'Mo ta chi tiet', 'price' => 30000, 'style' => 'modern']);
+
+        $this->get("/templates/{$template->id}")->assertOk()->assertSee('Mo ta chi tiet')->assertSee('Đăng nhập để dùng mẫu này');
+        $this->actingAs(User::factory()->create())->get("/templates/{$template->id}")->assertSee('Thêm vào giỏ');
+    }
 }
