@@ -16,6 +16,6 @@
         </div>
     </div>
 @empty
-    <p class="text-secondary">Bạn chưa có CV nào.</p>
+    <p class="text-secondary">Bạn chưa có CV nào. Chọn mẫu và tạo bản đầu tiên, bạn có thể sửa lại bất cứ lúc nào.</p>
 @endforelse
 @endsection

@@ -134,4 +134,13 @@ class ExampleTest extends TestCase
 
         $this->get('/pricing')->assertSee('Goi Thu')->assertSee('Quyen loi hai');
     }
+
+    public function test_dashboard_lists_recent_cvs_and_pending_orders(): void
+    {
+        $user = User::factory()->create();
+        Cv::create(['user_id' => $user->id, 'title' => 'CV gan day', 'color' => '#4F46E5', 'font' => 'Inter', 'layout' => 'one', 'data' => []]);
+        \App\Models\Order::create(['user_id' => $user->id, 'total' => 1000, 'status' => 'pending']);
+
+        $this->actingAs($user)->get('/dashboard')->assertOk()->assertSee('CV gan day')->assertSee('1 đơn đang chờ');
+    }
 }

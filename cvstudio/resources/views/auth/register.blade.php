@@ -2,7 +2,8 @@
 @section('title', 'Đăng ký - CV Studio')
 
 @section('content')
-<div class="col-md-6 col-lg-5 mx-auto card p-4">
+<div class="row justify-content-center align-items-center g-5">
+<div class="col-md-8 col-lg-5">
 <h1 class="h4 fw-bold mb-3">Đăng ký</h1>
 @if (session('status'))<div class="alert alert-success">{{ session('status') }}</div>@endif
 <form method="post" action="{{ route('register') }}">
@@ -16,5 +17,7 @@
 <button class="btn btn-primary w-100">Tạo tài khoản</button>
 </form>
 <a class="mt-3 small" href="{{ route('login') }}">Đã có tài khoản? Đăng nhập</a>
+</div>
+<div class="col-lg-3 d-none d-lg-block">@include('templates.sheet', ['style' => 'classic'])</div>
 </div>
 @endsection

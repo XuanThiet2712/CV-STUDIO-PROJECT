@@ -1,45 +1,45 @@
-# Đưa CV Studio lên mạng
+# Cho người khác truy cập CV Studio
 
-Thư mục `overlay` chỉ chứa phần code của dự án. Để triển khai cần **dự án Laravel đầy đủ**, chính là thư mục `cvstudio` do `CHAY.bat` tạo ra. Chạy `build-release.bat` để đóng gói thành `cvstudio-release.zip` (không gồm `vendor` và `.env`).
+Có hai cách. Chọn theo mục đích.
 
-## Yêu cầu hosting
-- PHP 8.3 trở lên (hoặc bản mà Laravel đang dùng yêu cầu), có các extension: curl, fileinfo, mbstring, openssl, pdo_mysql, zip.
-- MySQL/MariaDB, Composer, truy cập SSH. Shared hosting không có SSH sẽ rất khó, nên ưu tiên VPS.
-- Tên miền và chứng chỉ HTTPS.
+## Cách 1: Mở thử từ máy của bạn (miễn phí, để demo)
 
-## Các bước
-1. Tải `cvstudio-release.zip` lên server và giải nén.
-2. Trỏ thư mục gốc của website (document root) vào thư mục `public`. **Không** để lộ các thư mục còn lại.
-3. Tạo database và một tài khoản MySQL riêng (không dùng `root`).
-4. Chạy `composer install --no-dev --optimize-autoloader`.
-5. Sao chép `.env.example` thành `.env` rồi sửa:
-   ```
-   APP_ENV=production
-   APP_DEBUG=false
-   APP_URL=https://ten-mien-cua-ban.com
-   DB_CONNECTION=mysql
-   DB_HOST=127.0.0.1
-   DB_DATABASE=...
-   DB_USERNAME=...
-   DB_PASSWORD=...
-   ```
-   Thêm các khóa `MAIL_`, `GEMINI_API_KEY`, `PAYMENT_` như khi chạy trên máy.
-6. Chạy:
-   ```
-   php artisan key:generate
-   php artisan migrate --force
-   php artisan config:cache
-   php artisan route:cache
-   php artisan view:cache
-   ```
-7. Cho phép ghi vào `storage` và `bootstrap/cache` (user chạy web phải có quyền).
-8. Đăng ký tài khoản trên web, rồi chạy `php artisan admin:make email_cua_ban`.
+1. Chạy `CHAY.bat` ít nhất một lần cho web chạy bình thường.
+2. Bật MySQL trong XAMPP, rồi bấm đúp **`CHAY-PUBLIC.bat`**.
+3. Trong cửa sổ hiện ra, tìm dòng có chữ `trycloudflare.com`. Đó là link công khai, gửi cho người khác.
+4. Đóng cửa sổ để ngừng chia sẻ.
 
-## Trước khi mở cho người dùng
-- `APP_DEBUG` phải là `false`, nếu không lỗi sẽ lộ mã nguồn và cấu hình.
-- Lệnh `migrate --seed` (do `CHAY.bat` dùng) tạo **dữ liệu mẫu** khi bảng còn trống. Trên server hãy tự thêm mẫu CV thật trong trang Admin, đừng chạy seed.
-- **Không chạy `artisan test` trên server.**
-- Đặt lịch sao lưu database hằng ngày.
-- Thử gửi email quên mật khẩu và thử quét mã QR bằng app ngân hàng.
-- Không đưa `.env` lên GitHub.
-- Hiện chưa có chính sách bảo mật và điều khoản sử dụng. Web thu thập email, họ tên và nội dung CV, nên bạn cần bổ sung trước khi mở công khai.
+Lưu ý:
+- Máy bạn phải **bật và có mạng** suốt thời gian chia sẻ.
+- Link **đổi mới mỗi lần chạy**, không dùng làm địa chỉ chính thức.
+- Ai có link đều vào được web, kể cả trang đăng ký. Đừng dùng mật khẩu yếu cho tài khoản Admin.
+- Khi chạy chế độ này, `APP_DEBUG` được tắt. Chạy lại `CHAY.bat` sẽ trở về chế độ thường trên máy.
+
+## Cách 2: Đưa lên server (VPS) có tên miền riêng
+
+Cần: một VPS Ubuntu 24.04 (tối thiểu 1 GB RAM, nên 2 GB), một tên miền đã trỏ bản ghi **A** về IP của VPS.
+
+1. Trên máy bạn, chạy `build-release.bat` để tạo `cvstudio-release.zip`.
+2. Chép lên VPS (qua SCP hoặc WinSCP) vào cùng một thư mục: `cvstudio-release.zip`, `deploy/setup-server.sh`, `deploy/update-server.sh`.
+3. SSH vào VPS và chạy:
+   ```
+   sudo bash setup-server.sh ten-mien-cua-ban.com email@cua-ban.com
+   ```
+   Script cài Nginx, PHP, MariaDB, tạo database với mật khẩu ngẫu nhiên, cấu hình `.env` ở chế độ production, lấy chứng chỉ HTTPS miễn phí (Let's Encrypt) và bật tường lửa cho SSH và web.
+4. Mở `https://ten-mien-cua-ban.com`, đăng ký tài khoản, rồi trên VPS chạy:
+   ```
+   cd /var/www/cvstudio && sudo php artisan admin:make email_cua_ban@example.com
+   ```
+5. Mở `/var/www/cvstudio/.env` để điền `MAIL_`, `GEMINI_API_KEY`, `PAYMENT_`, `LEGAL_`, sau đó chạy `sudo php artisan config:cache`.
+
+Server không nạp dữ liệu mẫu. Vào Admin để tạo danh mục, mẫu CV và gói dịch vụ thật.
+
+Cập nhật bản mới: chạy lại `build-release.bat`, chép `cvstudio-release.zip` lên VPS rồi chạy `sudo bash update-server.sh`.
+
+## Trước khi mở cho nhiều người
+
+- Chính sách bảo mật và Điều khoản trong web là **bản nháp**, cần được người có chuyên môn xem lại.
+- Đặt lịch sao lưu database, ví dụ `mysqldump cvstudio > backup.sql` mỗi ngày.
+- Thử gửi email quên mật khẩu và thử quét mã QR trên bản chạy thật.
+- Không chạy `artisan test` trên server. Không đưa `.env` lên GitHub.
+- Script server chưa được thử trên một VPS thật. Lần đầu hãy dùng VPS mới và đọc kỹ thông báo lỗi.

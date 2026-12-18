@@ -32,6 +32,7 @@ type nul > .installed
 cd ..
 
 :serve
+php public-mode.php off
 echo.
 echo Mo trinh duyet: http://127.0.0.1:8000   (Nho Start MySQL trong XAMPP)
 cd cvstudio
