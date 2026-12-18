@@ -124,4 +124,14 @@ class ExampleTest extends TestCase
 
         $this->get('/templates?category='.$cat->id)->assertSee('InCat')->assertDontSee('NoCat');
     }
+
+    public function test_admin_can_create_plan_shown_on_pricing(): void
+    {
+        $admin = User::factory()->create();
+        $admin->forceFill(['is_admin' => true])->save();
+
+        $this->actingAs($admin)->post('/admin/plans', ['name' => 'Goi Thu', 'price' => 12000, 'features' => "Quyen loi mot\nQuyen loi hai"])->assertRedirect();
+
+        $this->get('/pricing')->assertSee('Goi Thu')->assertSee('Quyen loi hai');
+    }
 }

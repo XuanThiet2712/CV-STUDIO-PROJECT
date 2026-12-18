@@ -20,7 +20,7 @@
     </div>
     <div class="col-md-2"><button class="btn btn-primary w-100">Lọc</button></div>
 </form>
-<div class="row g-4">
+<div class="row g-4 g-lg-5">
     @forelse ($templates as $template)
         @include('templates.card')
     @empty

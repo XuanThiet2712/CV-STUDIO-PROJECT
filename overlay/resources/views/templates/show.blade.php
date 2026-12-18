@@ -3,7 +3,7 @@
 
 @section('content')
 <div class="row g-5">
-    <div class="col-md-5"><div class="preview rounded-4 hero {{ $template->style }}"><div class="paper"><b></b><i></i><i></i><i></i><b></b><i></i><i></i><b></b><i></i></div></div></div>
+    <div class="col-md-5">@include('templates.sheet', ['style' => $template->style])</div>
     <div class="col-md-7">
         <h1 class="fw-bold">{{ $template->name }}</h1>
         <p class="lead text-secondary">{{ $template->description }}</p>
