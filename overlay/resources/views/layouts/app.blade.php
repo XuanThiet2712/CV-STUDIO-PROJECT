@@ -6,7 +6,7 @@
     <title>@yield('title', 'CV Studio')</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="{{ asset('css/app.css') }}?v=9" rel="stylesheet">
+    <link href="{{ asset('css/app.css') }}?v=10" rel="stylesheet">
 </head>
 <body class="d-flex flex-column min-vh-100">
     <nav class="navbar navbar-expand-md py-3">
