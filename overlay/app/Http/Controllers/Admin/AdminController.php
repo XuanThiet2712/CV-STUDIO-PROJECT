@@ -13,12 +13,18 @@ class AdminController extends Controller
 {
     public function dashboard()
     {
-        return view('admin.dashboard', ['stats' => [
-            'Người dùng' => User::count(),
-            'Mẫu CV' => Template::count(),
-            'Đơn chờ duyệt' => Order::where('status', 'pending')->count(),
-            'Doanh thu' => number_format(Order::where('status', 'paid')->sum('total'), 0, ',', '.').' ₫',
-        ]]);
+        $pending = Order::with('items')->where('status', 'pending')->latest()->take(10)->get();
+
+        return view('admin.dashboard', [
+            'stats' => [
+                'Người dùng' => User::count(),
+                'Mẫu CV' => Template::count(),
+                'Đơn chờ duyệt' => Order::where('status', 'pending')->count(),
+                'Doanh thu' => number_format(Order::where('status', 'paid')->sum('total'), 0, ',', '.').' ₫',
+            ],
+            'pending' => $pending,
+            'emails' => User::whereIn('id', $pending->pluck('user_id'))->pluck('email', 'id'),
+        ]);
     }
 
     public function orders()
