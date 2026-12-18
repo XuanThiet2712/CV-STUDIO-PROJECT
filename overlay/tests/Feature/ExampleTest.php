@@ -69,4 +69,18 @@ class ExampleTest extends TestCase
     {
         $this->get('/')->assertHeader('X-Content-Type-Options', 'nosniff')->assertHeader('X-Frame-Options', 'SAMEORIGIN');
     }
+
+    public function test_only_buyers_can_review(): void
+    {
+        $template = Template::create(['name' => 'R', 'description' => 'R', 'price' => 1000, 'style' => 'classic']);
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->post("/templates/{$template->id}/reviews", ['rating' => 5])->assertForbidden();
+
+        $order = \App\Models\Order::create(['user_id' => $user->id, 'total' => 1000, 'status' => 'paid']);
+        $order->items()->create(['template_id' => $template->id, 'name' => 'R', 'price' => 1000]);
+
+        $this->actingAs($user)->post("/templates/{$template->id}/reviews", ['rating' => 5, 'comment' => 'Tot'])->assertRedirect();
+        $this->assertDatabaseHas('reviews', ['template_id' => $template->id, 'rating' => 5]);
+    }
 }

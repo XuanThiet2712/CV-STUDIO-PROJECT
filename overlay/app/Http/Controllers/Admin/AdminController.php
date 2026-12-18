@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\ContactMessage;
 use App\Models\Order;
+use App\Models\Review;
 use App\Models\Template;
 use App\Models\User;
 
@@ -39,6 +40,18 @@ class AdminController extends Controller
     public function users()
     {
         return view('admin.users', ['users' => User::latest()->paginate(20)]);
+    }
+
+    public function reviews()
+    {
+        return view('admin.reviews', ['reviews' => Review::with(['user', 'template'])->latest()->paginate(20)]);
+    }
+
+    public function destroyReview(Review $review)
+    {
+        $review->delete();
+
+        return back()->with('status', 'Đã xóa đánh giá.');
     }
 
     public function messages()

@@ -8,6 +8,7 @@ use App\Http\Controllers\ContactController;
 use App\Http\Controllers\CvController;
 use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\PasswordResetController;
+use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\TemplateController;
@@ -54,6 +55,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/cvs/{cv}/ai', [AiController::class, 'run'])->middleware('throttle:5,1')->name('ai.run');
     Route::get('/favorites', [FavoriteController::class, 'index'])->name('favorites.index');
     Route::post('/favorites/{template}', [FavoriteController::class, 'toggle'])->name('favorites.toggle');
+    Route::post('/templates/{template}/reviews', [ReviewController::class, 'store'])->name('reviews.store');
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 });
 
@@ -62,6 +64,8 @@ Route::middleware(['auth', EnsureAdmin::class])->prefix('admin')->name('admin.')
     Route::get('/orders', [AdminController::class, 'orders'])->name('orders');
     Route::put('/orders/{order}', [AdminController::class, 'approve'])->name('orders.approve');
     Route::get('/users', [AdminController::class, 'users'])->name('users');
+    Route::get('/reviews', [AdminController::class, 'reviews'])->name('reviews');
+    Route::delete('/reviews/{review}', [AdminController::class, 'destroyReview'])->name('reviews.destroy');
     Route::get('/messages', [AdminController::class, 'messages'])->name('messages');
     Route::resource('templates', AdminTemplateController::class)->except('show', 'create');
 });
