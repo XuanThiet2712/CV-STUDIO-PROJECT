@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class Template extends Model
 {
-    protected $fillable = ['name', 'description', 'price', 'style'];
+    protected $fillable = ['name', 'description', 'price', 'style', 'category_id'];
 
     // Mẫu người dùng được phép áp dụng: miễn phí hoặc đã thanh toán
     public static function availableFor(int $userId)

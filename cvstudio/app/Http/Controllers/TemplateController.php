@@ -14,15 +14,17 @@ class TemplateController extends Controller
         $filters = $request->validate([
             'q' => ['nullable', 'string', 'max:100'],
             'type' => ['nullable', 'in:free,premium'],
+            'category' => ['nullable', 'exists:categories,id'],
         ]);
 
         $templates = Template::query()
             ->when($filters['q'] ?? null, fn ($query, $q) => $query->where('name', 'like', "%{$q}%"))
             ->when($filters['type'] ?? null, fn ($query, $type) => $query->where('price', $type === 'free' ? '=' : '>', 0))
+            ->when($filters['category'] ?? null, fn ($query, $category) => $query->where('category_id', $category))
             ->orderBy('price')
             ->get();
 
-        return view('templates.index', compact('templates', 'filters'));
+        return view('templates.index', ['templates' => $templates, 'filters' => $filters, 'categories' => \App\Models\Category::orderBy('name')->get()]);
     }
 
     public function show(Template $template)
