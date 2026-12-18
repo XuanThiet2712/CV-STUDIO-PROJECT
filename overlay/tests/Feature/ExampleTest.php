@@ -115,4 +115,13 @@ class ExampleTest extends TestCase
         $this->assertTrue((bool) $user->fresh()->is_blocked);
         $this->actingAs($admin)->put("/admin/users/{$admin->id}/block")->assertForbidden();
     }
+
+    public function test_marketplace_filters_by_category(): void
+    {
+        $cat = \App\Models\Category::create(['name' => 'Cat']);
+        Template::create(['name' => 'InCat', 'description' => 'x', 'price' => 0, 'style' => 'classic', 'category_id' => $cat->id]);
+        Template::create(['name' => 'NoCat', 'description' => 'x', 'price' => 0, 'style' => 'classic']);
+
+        $this->get('/templates?category='.$cat->id)->assertSee('InCat')->assertDontSee('NoCat');
+    }
 }

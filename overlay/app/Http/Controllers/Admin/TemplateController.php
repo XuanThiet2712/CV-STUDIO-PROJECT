@@ -17,7 +17,7 @@ class TemplateController extends Controller
 
     public function edit(Template $template)
     {
-        return view('admin.templates', ['editing' => $template, 'templates' => Template::orderBy('name')->get()]);
+        return view('admin.templates', ['editing' => $template, 'templates' => Template::orderBy('name')->get(), 'categories' => \App\Models\Category::orderBy('name')->get()]);
     }
 
     public function store(Request $request)
@@ -50,6 +50,7 @@ class TemplateController extends Controller
         return $request->validate([
             'name' => ['required', 'string', 'max:100', Rule::unique('templates')->ignore($template->id)],
             'description' => ['required', 'string', 'max:1000'],
+            'category_id' => ['nullable', 'exists:categories,id'],
             'style' => ['required', 'in:classic,modern,expert'],
             'price' => ['required', 'integer', 'min:0', 'max:100000000'],
         ]);

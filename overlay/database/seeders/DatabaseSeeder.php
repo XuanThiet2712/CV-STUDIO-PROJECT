@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\Category;
 use App\Models\Plan;
 use App\Models\Template;
 use Illuminate\Database\Seeder;
@@ -10,6 +11,12 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        if (! Category::exists()) {
+            foreach (['Sinh viên', 'Công nghệ', 'Kinh doanh'] as $name) {
+                Category::create(compact('name'));
+            }
+        }
+
         // Dữ liệu mẫu, chỉ thêm khi bảng còn trống
         if (! Template::exists()) foreach ([
             ['Cơ bản', 'Một cột, rõ ràng, hợp với sinh viên.', 0, 'classic'],

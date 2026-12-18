@@ -65,6 +65,7 @@ Route::middleware(['auth', EnsureAdmin::class])->prefix('admin')->name('admin.')
     Route::get('/', [AdminController::class, 'dashboard'])->name('dashboard');
     Route::get('/orders', [AdminController::class, 'orders'])->name('orders');
     Route::put('/orders/{order}', [AdminController::class, 'approve'])->name('orders.approve');
+    Route::put('/users/{user}/block', [AdminController::class, 'toggleBlock'])->name('users.block');
     Route::get('/users', [AdminController::class, 'users'])->name('users');
     Route::get('/reviews', [AdminController::class, 'reviews'])->name('reviews');
     Route::delete('/reviews/{review}', [AdminController::class, 'destroyReview'])->name('reviews.destroy');

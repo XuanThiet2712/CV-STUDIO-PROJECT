@@ -4,7 +4,7 @@
 @section('content')
 <div class="row g-4">
 <div class="col-md-3 col-lg-2"><ul class="nav flex-md-column admin-nav">
-    @foreach (['admin.dashboard' => 'Thống kê', 'admin.orders' => 'Đơn hàng', 'admin.templates.index' => 'Mẫu CV', 'admin.users' => 'Người dùng', 'admin.reviews' => 'Đánh giá', 'admin.messages' => 'Lời nhắn'] as $route => $label)
+    @foreach (['admin.dashboard' => 'Thống kê', 'admin.orders' => 'Đơn hàng', 'admin.templates.index' => 'Mẫu CV', 'admin.categories.index' => 'Danh mục', 'admin.users' => 'Người dùng', 'admin.reviews' => 'Đánh giá', 'admin.messages' => 'Lời nhắn'] as $route => $label)
         <li class="nav-item"><a class="nav-link @if(request()->routeIs($route === 'admin.templates.index' ? 'admin.templates.*' : $route)) active @endif" href="{{ route($route) }}">{{ $label }}</a></li>
     @endforeach
 </ul></div>

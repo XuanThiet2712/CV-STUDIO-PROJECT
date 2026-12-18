@@ -11,6 +11,12 @@
         <div class="col-md-2"><input class="form-control" type="number" min="0" name="price" placeholder="Giá (₫)" value="{{ old('price', $editing->price) }}" required></div>
         <div class="col-md-2"><button class="btn btn-primary w-100">{{ $editing->exists ? 'Lưu' : 'Thêm' }}</button></div>
     </div>
+    <div class="row g-2 mt-1"><div class="col-md-3">
+        <select class="form-select" name="category_id" aria-label="Danh mục">
+            <option value="">Chưa phân loại</option>
+            @foreach ($categories as $category)<option value="{{ $category->id }}" @selected(old('category_id', $editing->category_id) == $category->id)>{{ $category->name }}</option>@endforeach
+        </select>
+    </div></div>
 </form>
 @foreach ($templates as $template)
     <div class="card p-3 mb-2 flex-row justify-content-between align-items-center gap-2">

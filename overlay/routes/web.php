@@ -14,6 +14,7 @@ use App\Http\Controllers\PageController;
 use App\Http\Controllers\TemplateController;
 use App\Http\Controllers\Admin\AdminController;
 use App\Http\Controllers\Admin\TemplateController as AdminTemplateController;
+use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Middleware\EnsureAdmin;
 use Illuminate\Support\Facades\Route;
 
@@ -70,5 +71,6 @@ Route::middleware(['auth', EnsureAdmin::class])->prefix('admin')->name('admin.')
     Route::get('/reviews', [AdminController::class, 'reviews'])->name('reviews');
     Route::delete('/reviews/{review}', [AdminController::class, 'destroyReview'])->name('reviews.destroy');
     Route::get('/messages', [AdminController::class, 'messages'])->name('messages');
+    Route::resource('categories', CategoryController::class)->only('index', 'store', 'destroy');
     Route::resource('templates', AdminTemplateController::class)->except('show', 'create');
 });

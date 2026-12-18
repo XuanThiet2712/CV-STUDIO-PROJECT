@@ -92,4 +92,27 @@ class ExampleTest extends TestCase
         $this->post('/register', $data + ['terms' => '1'])->assertRedirect('/dashboard');
         $this->assertDatabaseHas('users', ['email' => 'a@example.com']);
     }
+
+    public function test_blocked_user_cannot_login_or_keep_session(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user)->get('/dashboard')->assertOk();
+
+        $user->forceFill(['is_blocked' => true])->save();
+
+        $this->actingAs($user)->get('/dashboard')->assertRedirect('/login');
+        $this->assertGuest();
+        $this->post('/login', ['email' => $user->email, 'password' => 'password'])->assertSessionHasErrors('email');
+    }
+
+    public function test_admin_can_block_normal_user_but_not_admin(): void
+    {
+        $admin = User::factory()->create();
+        $admin->forceFill(['is_admin' => true])->save();
+        $user = User::factory()->create();
+
+        $this->actingAs($admin)->put("/admin/users/{$user->id}/block")->assertRedirect();
+        $this->assertTrue((bool) $user->fresh()->is_blocked);
+        $this->actingAs($admin)->put("/admin/users/{$admin->id}/block")->assertForbidden();
+    }
 }
