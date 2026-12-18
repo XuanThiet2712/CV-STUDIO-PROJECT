@@ -52,10 +52,10 @@
         <a class="btn btn-link" href="{{ route('cvs.index') }}">Danh sách</a>
     </div>
 </form>
-<div class="col-lg-7"><div id="paper">
+<div class="col-lg-7 builder-side"><div class="desk"><div id="paper">
     <header><img id="avatar" alt="Ảnh đại diện" hidden><h1 data-out="name"></h1><h2 data-out="job"></h2><p><span data-out="email"></span> <span data-out="phone"></span> <span data-out="address"></span></p></header>
     <div id="sections"></div>
-</div></div>
+</div></div></div>
 </div>
 <script>
 const form = document.getElementById('cv'), paper = document.getElementById('paper');
