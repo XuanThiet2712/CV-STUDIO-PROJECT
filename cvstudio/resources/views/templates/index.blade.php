@@ -66,11 +66,11 @@
                 @php($on = $selected && $selected->id === $item->id)
                 <div class="col-6">
                     <a class="pick {{ $on ? 'on' : '' }}" href="{{ route('templates.index', $query + ['selected' => $item->id]) }}" @if ($on) aria-current="true" @endif>
-                        @if ($on)<span class="pick-flag">Đang chọn</span>@endif
                         @include('templates.sheet', ['style' => $item->style])
                         <div class="small text-secondary mt-2">{{ $item->category?->name ? $item->category->name.' · ' : '' }}{{ $item->styleLabel() }}</div>
                         <div class="fw-semibold">{{ $item->name }}</div>
                         <div>{{ $item->priceLabel() }}</div>
+                        <div class="pick-foot {{ $on ? 'on' : '' }}"><span>{{ $on ? 'Đang xem mẫu này' : 'Chọn mẫu' }}</span><span aria-hidden="true">{{ $on ? '✓' : '→' }}</span></div>
                     </a>
                 </div>
             @empty

@@ -55,3 +55,14 @@ Web chỉ biết ngân hàng đã nhận tiền khi có dịch vụ báo về. W
 5. Chuyển khoản thử một đơn nhỏ và xem **Admin, Giao dịch**.
 
 SePay chỉ gọi được địa chỉ công khai và ổn định, nên cần chạy trên server có tên miền. Link của `CHAY-PUBLIC.bat` đổi mỗi lần chạy nên chỉ hợp để xem thử. Đơn nào không tự duyệt (thiếu tiền, sai nội dung) vẫn duyệt tay được trong Admin, Đơn hàng.
+
+### Thử luồng tự xác nhận trên máy (không cần SePay)
+
+Đặt một đơn có mẫu trả phí, giữ nguyên trang QR đang mở, rồi mở CMD tại thư mục `cvstudio-starter` và chạy (thay `8` bằng số sau chữ CVS của đơn):
+
+```
+cd cvstudio
+..\php\php.exe artisan payment:simulate 8
+```
+
+Trang QR sẽ tự chuyển sang "Đã nhận mẫu" sau vài giây, và giao dịch hiện ở Admin, Giao dịch. Lệnh này không chạy khi `APP_ENV=production`.

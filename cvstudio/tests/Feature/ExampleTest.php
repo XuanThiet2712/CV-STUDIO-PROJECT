@@ -191,4 +191,55 @@ class ExampleTest extends TestCase
         $this->get("/templates/{$template->id}")->assertOk()->assertSee('Mo ta chi tiet')->assertSee('Đăng nhập để dùng mẫu này');
         $this->actingAs(User::factory()->create())->get("/templates/{$template->id}")->assertSee('Thêm vào giỏ');
     }
+
+    private function pendingOrder(int $total = 49000): \App\Models\Order
+    {
+        config(['payment.webhook_key' => 'k', 'payment.account' => '123']);
+
+        return \App\Models\Order::create(['user_id' => User::factory()->create()->id, 'total' => $total, 'status' => 'pending']);
+    }
+
+    public function test_sepay_webhook_marks_order_paid_and_ignores_repeat(): void
+    {
+        $order = $this->pendingOrder();
+        $payload = ['id' => 9001, 'transferType' => 'in', 'transferAmount' => 49000, 'content' => 'cvs'.$order->id.' mua mau', 'accountNumber' => '123'];
+        $headers = ['Authorization' => 'Apikey k'];
+
+        $this->postJson('/webhooks/sepay', $payload)->assertUnauthorized();
+        $this->postJson('/webhooks/sepay', $payload, ['Authorization' => 'Apikey sai'])->assertUnauthorized();
+        $this->assertSame('pending', $order->fresh()->status);
+
+        $this->postJson('/webhooks/sepay', $payload, $headers)->assertOk()->assertJson(['success' => true]);
+        $this->assertSame('paid', $order->fresh()->status);
+
+        $order->update(['status' => 'pending']);
+        $this->postJson('/webhooks/sepay', $payload, $headers)->assertOk();
+        $this->assertSame('pending', $order->fresh()->status);
+        $this->assertDatabaseCount('payment_transactions', 1);
+    }
+
+    public function test_sepay_webhook_rejects_underpaid_wrong_account_and_outgoing_money(): void
+    {
+        $order = $this->pendingOrder();
+        $headers = ['Authorization' => 'Apikey k'];
+        $base = ['transferType' => 'in', 'transferAmount' => 49000, 'content' => 'CVS'.$order->id, 'accountNumber' => '123'];
+
+        $this->postJson('/webhooks/sepay', ['id' => 1, 'transferAmount' => 1000] + $base, $headers)->assertOk();
+        $this->postJson('/webhooks/sepay', ['id' => 2, 'accountNumber' => '999'] + $base, $headers)->assertOk();
+        $this->postJson('/webhooks/sepay', ['id' => 3, 'transferType' => 'out'] + $base, $headers)->assertOk();
+
+        $this->assertSame('pending', $order->fresh()->status);
+        $this->assertDatabaseHas('payment_transactions', ['provider_id' => '1', 'status' => 'mismatch']);
+    }
+
+    public function test_webhook_is_disabled_without_key_and_status_endpoint_is_private(): void
+    {
+        config(['payment.webhook_key' => null]);
+        $this->postJson('/webhooks/sepay', ['id' => 1], ['Authorization' => 'Apikey '])->assertUnauthorized();
+
+        $order = $this->pendingOrder();
+        $this->actingAs($order->user_id ? User::find($order->user_id) : User::factory()->create())
+            ->getJson("/orders/{$order->id}/status")->assertOk()->assertJson(['status' => 'pending']);
+        $this->actingAs(User::factory()->create())->getJson("/orders/{$order->id}/status")->assertForbidden();
+    }
 }

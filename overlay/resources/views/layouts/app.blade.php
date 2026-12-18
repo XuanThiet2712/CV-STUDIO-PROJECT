@@ -6,7 +6,7 @@
     <title>@yield('title', 'CV Studio')</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="{{ asset('css/app.css') }}?v=12" rel="stylesheet">
+    <link href="{{ asset('css/app.css') }}?v=13" rel="stylesheet">
 </head>
 <body class="d-flex flex-column min-vh-100">
     <nav class="navbar navbar-expand-md py-3">
@@ -14,19 +14,31 @@
             <a class="navbar-brand" href="{{ route('home') }}">CV Studio</a>
             <button class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#menu" aria-label="Menu"><span class="navbar-toggler-icon"></span></button>
             <div class="collapse navbar-collapse" id="menu">
-                <div class="navbar-nav ms-auto">
+                <div class="navbar-nav mx-md-auto">
                     @foreach (['templates.index' => 'Mẫu CV', 'cvs.create' => 'Tạo CV', 'pricing' => 'Bảng giá', 'about' => 'Giới thiệu', 'contact' => 'Liên hệ'] as $route => $label)
-                        <a class="nav-link @if(request()->routeIs($route)) active fw-semibold @endif" href="{{ route($route) }}">{{ $label }}</a>
+                        <a class="nav-link @if(request()->routeIs($route)) active @endif" href="{{ route($route) }}">{{ $label }}</a>
                     @endforeach
+                </div>
+                <div class="navbar-nav align-items-md-center gap-md-2">
                     @auth
-                        <a class="nav-link" href="{{ route('cvs.index') }}">CV của tôi</a>
-                        @if (auth()->user()->is_admin)<a class="nav-link" href="{{ route('admin.dashboard') }}">Quản trị</a>@endif
-                        <a class="nav-link" href="{{ route('cart.index') }}">Giỏ hàng ({{ count(session('cart', [])) }})</a>
-                        <a class="nav-link" href="{{ route('dashboard') }}">Trang cá nhân</a>
-                        <form method="post" action="{{ route('logout') }}">@csrf<button class="nav-link btn btn-link">Đăng xuất</button></form>
+                        <a class="nav-link" href="{{ route('cart.index') }}">Giỏ hàng @if (count(session('cart', [])))<span class="badge text-bg-dark rounded-pill">{{ count(session('cart', [])) }}</span>@endif</a>
+                        <div class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown" aria-expanded="false">Tài khoản</a>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li class="dropdown-header">{{ auth()->user()->name }}</li>
+                                <li><a class="dropdown-item" href="{{ route('dashboard') }}">Trang cá nhân</a></li>
+                                <li><a class="dropdown-item" href="{{ route('cvs.index') }}">CV của tôi</a></li>
+                                <li><a class="dropdown-item" href="{{ route('orders.index') }}">Đơn hàng</a></li>
+                                <li><a class="dropdown-item" href="{{ route('favorites.index') }}">Mẫu yêu thích</a></li>
+                                <li><a class="dropdown-item" href="{{ route('profile') }}">Hồ sơ và mật khẩu</a></li>
+                                @if (auth()->user()->is_admin)<li><a class="dropdown-item" href="{{ route('admin.dashboard') }}">Quản trị</a></li>@endif
+                                <li><hr class="dropdown-divider"></li>
+                                <li><form method="post" action="{{ route('logout') }}">@csrf<button class="dropdown-item">Đăng xuất</button></form></li>
+                            </ul>
+                        </div>
                     @else
                         <a class="nav-link" href="{{ route('login') }}">Đăng nhập</a>
-                        <a class="nav-link text-primary fw-semibold" href="{{ route('register') }}">Đăng ký</a>
+                        <a class="btn btn-primary btn-sm" href="{{ route('register') }}">Đăng ký</a>
                     @endauth
                 </div>
             </div>

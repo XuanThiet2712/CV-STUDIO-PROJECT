@@ -115,3 +115,6 @@ h1, h2, h3, h4, h5 { letter-spacing: -.02em; }
 .pay-option.on { border-color: #4F46E5; background: #EEF2FF; }
 .pick-foot { display: flex; justify-content: space-between; border-top: 1px solid var(--line); margin-top: 10px; padding-top: 8px; font-size: .85rem; color: var(--muted); }
 .pick-foot.on { color: #4F46E5; font-weight: 600; }
+.dropdown-menu { border-radius: 8px; border-color: var(--line); }
+.dropdown-item:active { background: #4F46E5; }
+@media (min-width: 768px) { .navbar .navbar-nav { gap: 6px; } }

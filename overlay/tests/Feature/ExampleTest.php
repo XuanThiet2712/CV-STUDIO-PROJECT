@@ -242,4 +242,14 @@ class ExampleTest extends TestCase
             ->getJson("/orders/{$order->id}/status")->assertOk()->assertJson(['status' => 'pending']);
         $this->actingAs(User::factory()->create())->getJson("/orders/{$order->id}/status")->assertForbidden();
     }
+
+    public function test_simulate_command_marks_pending_order_paid(): void
+    {
+        $order = $this->pendingOrder();
+
+        $this->artisan('payment:simulate', ['order' => $order->id])->assertSuccessful();
+
+        $this->assertSame('paid', $order->fresh()->status);
+        $this->artisan('payment:simulate', ['order' => $order->id])->assertFailed();
+    }
 }
