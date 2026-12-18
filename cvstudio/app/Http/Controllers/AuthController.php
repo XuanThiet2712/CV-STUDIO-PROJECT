@@ -15,9 +15,10 @@ class AuthController extends Controller
             'name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email', 'max:150', 'unique:users'],
             'password' => ['required', 'confirmed', Password::min(8)],
-        ]);
+            'terms' => ['accepted'],
+        ], ['terms.accepted' => 'Bạn cần đồng ý với Điều khoản và Chính sách bảo mật.']);
 
-        Auth::login(User::create($data));
+        Auth::login(User::create(collect($data)->except('terms')->all()));
         $request->session()->regenerate();
 
         return redirect()->route('dashboard');

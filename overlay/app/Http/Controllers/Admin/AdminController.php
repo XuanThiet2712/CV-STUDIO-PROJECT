@@ -42,6 +42,14 @@ class AdminController extends Controller
         return view('admin.users', ['users' => User::latest()->paginate(20)]);
     }
 
+    public function toggleBlock(User $user)
+    {
+        abort_if($user->is_admin, 403, 'Không thể khóa tài khoản Admin.');
+        $user->forceFill(['is_blocked' => ! $user->is_blocked])->save();
+
+        return back()->with('status', $user->is_blocked ? 'Đã khóa tài khoản.' : 'Đã mở khóa tài khoản.');
+    }
+
     public function reviews()
     {
         return view('admin.reviews', ['reviews' => Review::with(['user', 'template'])->latest()->paginate(20)]);

@@ -28,8 +28,8 @@ class AuthController extends Controller
     {
         $data = $request->validate(['email' => ['required', 'email'], 'password' => ['required']]);
 
-        if (! Auth::attempt($data, $request->boolean('remember'))) {
-            return back()->withErrors(['email' => 'Email hoặc mật khẩu không đúng.'])->onlyInput('email');
+        if (! Auth::attempt($data + ['is_blocked' => false], $request->boolean('remember'))) {
+            return back()->withErrors(['email' => 'Email hoặc mật khẩu không đúng, hoặc tài khoản đã bị khóa.'])->onlyInput('email');
         }
 
         $request->session()->regenerate();
