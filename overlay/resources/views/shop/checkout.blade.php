@@ -25,7 +25,7 @@
             <div class="panel-title">Phương thức thanh toán</div>
             <div class="panel-body">
                 @if ($total > 0)
-                    <label class="pay-option on"><input type="radio" checked disabled> <span><strong>Chuyển khoản bằng mã QR</strong><br><span class="small text-secondary">Mã QR hiện ngay sau khi đặt hàng. Đơn được duyệt thủ công khi nhận được tiền.</span></span></label>
+                    <label class="pay-option on"><input type="radio" checked disabled> <span><strong>Chuyển khoản bằng mã QR</strong><br><span class="small text-secondary">Mã QR hiện ngay sau khi đặt hàng. {{ config('payment.webhook_key') ? 'Đơn tự được duyệt khi ngân hàng báo đã nhận tiền.' : 'Đơn được duyệt thủ công khi nhận được tiền.' }}</span></span></label>
                 @else
                     <p class="mb-0">Đơn chỉ có mẫu miễn phí nên không cần thanh toán. Mẫu được thêm vào tài khoản ngay.</p>
                 @endif

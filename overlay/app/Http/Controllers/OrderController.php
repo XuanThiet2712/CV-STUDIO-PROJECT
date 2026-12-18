@@ -59,6 +59,13 @@ class OrderController extends Controller
         return view('shop.order', ['order' => $order->load('items')]);
     }
 
+    public function status(Order $order)
+    {
+        Gate::authorize('view', $order);
+
+        return response()->json(['status' => $order->status]);
+    }
+
     public function destroy(Order $order)
     {
         Gate::authorize('delete', $order);

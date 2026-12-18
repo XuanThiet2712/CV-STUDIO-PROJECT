@@ -43,3 +43,15 @@ Cập nhật bản mới: chạy lại `build-release.bat`, chép `cvstudio-rele
 - Thử gửi email quên mật khẩu và thử quét mã QR trên bản chạy thật.
 - Không chạy `artisan test` trên server. Không đưa `.env` lên GitHub.
 - Script server chưa được thử trên một VPS thật. Lần đầu hãy dùng VPS mới và đọc kỹ thông báo lỗi.
+
+## Tự xác nhận chuyển khoản (SePay)
+
+Web chỉ biết ngân hàng đã nhận tiền khi có dịch vụ báo về. Web dùng SePay (sepay.vn): SePay theo dõi tài khoản ngân hàng và gọi đến địa chỉ webhook của web khi có tiền vào.
+
+1. Đăng ký SePay, liên kết tài khoản ngân hàng nhận tiền (trùng với `PAYMENT_ACCOUNT`).
+2. Trong SePay, vào Công ty, Cấu hình chung, Cấu trúc mã thanh toán và đặt tiền tố là `CVS`.
+3. Tạo một chuỗi bí mật dài và ngẫu nhiên, thêm vào `.env`: `SEPAY_WEBHOOK_KEY=chuoi_bi_mat`.
+4. Trong SePay, mục WebHooks, thêm webhook: URL `https://ten-mien-cua-ban.com/webhooks/sepay`, kiểu xác thực **API Key** với đúng chuỗi bí mật trên, bật "xác thực thanh toán".
+5. Chuyển khoản thử một đơn nhỏ và xem **Admin, Giao dịch**.
+
+SePay chỉ gọi được địa chỉ công khai và ổn định, nên cần chạy trên server có tên miền. Link của `CHAY-PUBLIC.bat` đổi mỗi lần chạy nên chỉ hợp để xem thử. Đơn nào không tự duyệt (thiếu tiền, sai nội dung) vẫn duyệt tay được trong Admin, Đơn hàng.

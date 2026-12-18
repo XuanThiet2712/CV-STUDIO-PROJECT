@@ -50,6 +50,11 @@ class AdminController extends Controller
         return back()->with('status', $user->is_blocked ? 'Đã khóa tài khoản.' : 'Đã mở khóa tài khoản.');
     }
 
+    public function transactions()
+    {
+        return view('admin.transactions', ['transactions' => \App\Models\PaymentTransaction::latest()->paginate(20)]);
+    }
+
     public function reviews()
     {
         return view('admin.reviews', ['reviews' => Review::with(['user', 'template'])->latest()->paginate(20)]);

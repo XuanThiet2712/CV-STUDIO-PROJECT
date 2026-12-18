@@ -143,4 +143,52 @@ class ExampleTest extends TestCase
 
         $this->actingAs($user)->get('/dashboard')->assertOk()->assertSee('CV gan day')->assertSee('1 đơn đang chờ');
     }
+
+    public function test_checkout_flow_creates_pending_order_without_claiming_payment(): void
+    {
+        $template = Template::create(['name' => 'Tra phi', 'description' => 'x', 'price' => 50000, 'style' => 'modern']);
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->post("/cart/{$template->id}")->assertRedirect('/cart');
+        $this->get('/cart')->assertOk()->assertSee('Tra phi');
+        $this->get('/checkout')->assertOk();
+
+        $response = $this->post('/orders');
+        $order = \App\Models\Order::first();
+        $response->assertRedirect("/orders/{$order->id}");
+        $this->assertSame('pending', $order->status);
+        $this->assertSame(50000, (int) $order->total);
+
+        $this->get("/orders/{$order->id}")->assertOk()->assertSee('Đã tạo đơn hàng')->assertDontSee('Thanh toán thành công');
+        $this->actingAs(User::factory()->create())->get("/orders/{$order->id}")->assertForbidden();
+    }
+
+    public function test_free_template_order_is_paid_immediately(): void
+    {
+        $template = Template::create(['name' => 'Mien phi', 'description' => 'x', 'price' => 0, 'style' => 'classic']);
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->post("/cart/{$template->id}");
+        $this->post('/orders');
+
+        $this->assertSame('paid', \App\Models\Order::first()->status);
+        $this->get('/orders/'.\App\Models\Order::first()->id)->assertSee('Đã nhận mẫu miễn phí');
+    }
+
+    public function test_marketplace_shows_selected_template_panel(): void
+    {
+        Template::create(['name' => 'Mau A', 'description' => 'Mo ta A', 'price' => 0, 'style' => 'classic']);
+        $b = Template::create(['name' => 'Mau B', 'description' => 'Mo ta B', 'price' => 20000, 'style' => 'expert']);
+
+        $this->get('/templates?selected='.$b->id)->assertOk()->assertSee('Mo ta B')->assertSee('Đăng nhập để dùng mẫu này');
+        $this->get('/templates?style=classic')->assertSee('Mau A')->assertDontSee('Mau B');
+    }
+
+    public function test_template_detail_page_shows_buy_panel(): void
+    {
+        $template = Template::create(['name' => 'Chi tiet A', 'description' => 'Mo ta chi tiet', 'price' => 30000, 'style' => 'modern']);
+
+        $this->get("/templates/{$template->id}")->assertOk()->assertSee('Mo ta chi tiet')->assertSee('Đăng nhập để dùng mẫu này');
+        $this->actingAs(User::factory()->create())->get("/templates/{$template->id}")->assertSee('Thêm vào giỏ');
+    }
 }

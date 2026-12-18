@@ -8,7 +8,7 @@
 <div class="panel mx-auto" style="max-width: 760px">
     <div class="panel-hero">
         <h1 class="h2 fw-bold mb-2">{{ $paid ? ($order->total > 0 ? 'Đã nhận mẫu CV' : 'Đã nhận mẫu miễn phí') : 'Đã tạo đơn hàng' }}</h1>
-        <p class="mb-0 opacity-75">{{ $paid ? 'Mẫu đã có trong tài khoản của bạn, dùng được ngay.' : 'Hãy chuyển khoản theo mã QR bên dưới. Mẫu được mở sau khi chúng tôi nhận được tiền và duyệt đơn.' }}</p>
+        <p class="mb-0 opacity-75">{{ $paid ? 'Mẫu đã có trong tài khoản của bạn, dùng được ngay.' : (config('payment.webhook_key') ? 'Hãy chuyển khoản theo mã QR bên dưới. Trang này tự cập nhật khi hệ thống nhận được thông báo từ ngân hàng.' : 'Hãy chuyển khoản theo mã QR bên dưới. Mẫu được mở sau khi chúng tôi nhận được tiền và duyệt đơn.') }}</p>
     </div>
     <div class="panel-body">
         <div class="row g-3 mb-4">
@@ -44,4 +44,18 @@
         </div>
     </div>
 </div>
+@unless ($paid)
+<script>
+(() => {
+    const url = @json(route('orders.status', $order));
+    const timer = setInterval(async () => {
+        if (document.hidden) return;
+        try {
+            const res = await fetch(url, { headers: { Accept: 'application/json' } });
+            if (res.ok && (await res.json()).status === 'paid') { clearInterval(timer); location.reload(); }
+        } catch (e) { /* mất mạng tạm thời, thử lại lần sau */ }
+    }, 5000);
+})();
+</script>
+@endunless
 @endsection

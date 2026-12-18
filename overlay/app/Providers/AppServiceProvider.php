@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Http\Middleware\LogoutBlockedUser;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\URL;
@@ -19,6 +20,9 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Webhook của SePay không có token CSRF, được bảo vệ bằng khóa API riêng
+        PreventRequestForgery::except('webhooks/sepay');
+
         if (config('deploy.force_https')) {
             // Chỉ bật khi web nằm sau proxy tin cậy (tunnel), để đọc đúng giao thức HTTPS
             TrustProxies::at('*');
