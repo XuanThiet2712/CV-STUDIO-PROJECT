@@ -11,6 +11,8 @@
 @include('partials.field', ['name' => 'email', 'label' => 'Email', 'type' => 'email'])
 @include('partials.field', ['name' => 'password', 'label' => 'Mật khẩu', 'type' => 'password'])
 @include('partials.field', ['name' => 'password_confirmation', 'label' => 'Nhập lại mật khẩu', 'type' => 'password'])
+<label class="mb-3 small"><input type="checkbox" name="terms" value="1" required @checked(old('terms'))> Tôi đã đọc và đồng ý với <a href="{{ route('terms') }}" target="_blank">Điều khoản</a> và <a href="{{ route('privacy') }}" target="_blank">Chính sách bảo mật</a></label>
+@error('terms')<div class="text-danger small mb-2">{{ $message }}</div>@enderror
 <button class="btn btn-primary w-100">Tạo tài khoản</button>
 </form>
 <a class="mt-3 small" href="{{ route('login') }}">Đã có tài khoản? Đăng nhập</a>

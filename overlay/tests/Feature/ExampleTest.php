@@ -16,7 +16,7 @@ class ExampleTest extends TestCase
 
     public function test_public_pages_load(): void
     {
-        foreach (['/', '/templates', '/pricing', '/about', '/contact', '/login', '/register'] as $url) {
+        foreach (['/', '/templates', '/pricing', '/about', '/contact', '/login', '/register', '/terms', '/privacy'] as $url) {
             $this->get($url)->assertOk();
         }
     }
@@ -82,5 +82,14 @@ class ExampleTest extends TestCase
 
         $this->actingAs($user)->post("/templates/{$template->id}/reviews", ['rating' => 5, 'comment' => 'Tot'])->assertRedirect();
         $this->assertDatabaseHas('reviews', ['template_id' => $template->id, 'rating' => 5]);
+    }
+
+    public function test_registration_requires_accepting_terms(): void
+    {
+        $data = ['name' => 'A', 'email' => 'a@example.com', 'password' => 'matkhau123', 'password_confirmation' => 'matkhau123'];
+
+        $this->post('/register', $data)->assertSessionHasErrors('terms');
+        $this->post('/register', $data + ['terms' => '1'])->assertRedirect('/dashboard');
+        $this->assertDatabaseHas('users', ['email' => 'a@example.com']);
     }
 }

@@ -33,7 +33,7 @@
         </div>
     </nav>
     <main class="container py-5 flex-grow-1">@yield('content')</main>
-    <footer class="border-top bg-white py-4 text-center text-secondary small">© {{ date('Y') }} CV Studio</footer>
+    <footer class="border-top bg-white py-4 text-center text-secondary small">© {{ date('Y') }} CV Studio · <a href="{{ route('terms') }}">Điều khoản</a> · <a href="{{ route('privacy') }}">Bảo mật</a></footer>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

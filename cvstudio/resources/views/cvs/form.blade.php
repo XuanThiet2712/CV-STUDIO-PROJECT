@@ -21,6 +21,11 @@
         <div class="col-5"><select class="form-select" name="font">@foreach (['Inter', 'Arial', 'Georgia'] as $font)<option @selected(old('font', $cv->font) === $font)>{{ $font }}</option>@endforeach</select></div>
         <div class="col-5"><select class="form-select" name="layout">@foreach (['one' => 'Một cột', 'two' => 'Hai cột'] as $value => $label)<option value="{{ $value }}" @selected(old('layout', $cv->layout) === $value)>{{ $label }}</option>@endforeach</select></div>
     </div>
+    @php($steps = ['Cá nhân' => [], 'Kinh nghiệm' => ['summary' => 'Mục tiêu nghề nghiệp', 'experience' => 'Kinh nghiệm'], 'Học vấn' => ['education' => 'Học vấn'], 'Kỹ năng' => ['skills' => 'Kỹ năng', 'projects' => 'Dự án', 'certificates' => 'Chứng chỉ']])
+    <div class="d-flex flex-wrap gap-2 mb-3" id="stepTabs">
+        @foreach (array_keys($steps) as $i => $name)<button type="button" class="btn btn-sm btn-outline-primary" data-tab="{{ $i }}">{{ $i + 1 }}. {{ $name }}</button>@endforeach
+    </div>
+    <div data-step>
     <label class="form-label" for="photo">Ảnh đại diện</label>
     <div class="input-group mb-2">
         <input type="file" id="photo" class="form-control" accept="image/*">
@@ -30,10 +35,16 @@
     @foreach (['name' => 'Họ tên', 'job' => 'Vị trí ứng tuyển', 'email' => 'Email', 'phone' => 'Điện thoại', 'address' => 'Địa chỉ'] as $field => $label)
         <input class="form-control mb-2" name="data[{{ $field }}]" value="{{ old("data.$field", $cv->data[$field] ?? '') }}" placeholder="{{ $label }}" aria-label="{{ $label }}">
     @endforeach
-    @foreach (['summary' => 'Mục tiêu nghề nghiệp', 'experience' => 'Kinh nghiệm', 'education' => 'Học vấn', 'projects' => 'Dự án', 'skills' => 'Kỹ năng', 'certificates' => 'Chứng chỉ'] as $field => $label)
-        <label class="form-label mt-2">{{ $label }}</label>
-        <textarea class="form-control" rows="3" name="data[{{ $field }}]" data-title="{{ $label }}">{{ old("data.$field", $cv->data[$field] ?? '') }}</textarea>
+    </div>
+    @foreach (array_slice($steps, 1) as $name => $fields)
+        <div data-step hidden>
+            @foreach ($fields as $field => $label)
+                <label class="form-label mt-2">{{ $label }}</label>
+                <textarea class="form-control" rows="5" name="data[{{ $field }}]" data-title="{{ $label }}">{{ old("data.$field", $cv->data[$field] ?? '') }}</textarea>
+            @endforeach
+        </div>
     @endforeach
+    <button type="button" class="btn btn-outline-primary mt-3" id="nextStep">Tiếp theo →</button>
     <div class="d-flex gap-2 mt-3">
         <button class="btn btn-primary">Lưu CV</button>
         <button type="button" class="btn btn-outline-primary" onclick="window.print()">Xuất PDF</button>
@@ -91,5 +102,16 @@ document.getElementById('removePhoto').addEventListener('click', () => {
     render();
 });
 render();
+const stepBoxes = [...form.querySelectorAll('[data-step]')], tabs = [...document.querySelectorAll('[data-tab]')];
+let current = 0;
+function showStep(i) {
+    current = i;
+    stepBoxes.forEach((box, n) => box.hidden = n !== i);
+    tabs.forEach((tab, n) => { tab.classList.toggle('btn-primary', n === i); tab.classList.toggle('btn-outline-primary', n !== i); });
+    document.getElementById('nextStep').hidden = i === stepBoxes.length - 1;
+}
+tabs.forEach(tab => tab.addEventListener('click', () => showStep(+tab.dataset.tab)));
+document.getElementById('nextStep').addEventListener('click', () => showStep(current + 1));
+showStep(0);
 </script>
 @endsection
