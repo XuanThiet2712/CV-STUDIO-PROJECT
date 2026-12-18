@@ -65,3 +65,14 @@ h1, h2, h3, h4, h5 { letter-spacing: -.02em; }
 .sheet-stack .sheet-wrap:first-child { width: 68%; transform: rotate(-3deg); }
 .sheet-stack .sheet-wrap:last-child { position: absolute; top: 14%; right: 0; width: 62%; transform: rotate(3.5deg); }
 @media (max-width: 575px) { .sheet-stack .sheet-wrap:first-child { width: 78%; } }
+
+/* Trang Tạo CV */
+#cv label.form-label { font-size: .85rem; font-weight: 600; color: var(--muted); }
+#stepTabs { border-bottom: 1px solid var(--line); gap: 0 !important; }
+#stepTabs .btn { background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; margin-bottom: -1px; padding: 8px 14px; color: var(--muted); font-weight: 600; }
+#stepTabs .btn:hover, #stepTabs .btn:focus-visible { background: none; color: var(--ink); }
+#stepTabs .btn.btn-primary { background: none; color: var(--ink); border-bottom-color: #4F46E5; }
+.desk { background: #E9ECF2; padding: 28px; }
+@media (min-width: 992px) { .builder-side { position: sticky; top: 16px; align-self: flex-start; max-height: calc(100vh - 32px); overflow: auto; } }
+@media (max-width: 575px) { .desk { padding: 12px; } #paper { padding: 24px; } }
+@media print { .desk { background: none; padding: 0; } .builder-side { position: static; max-height: none; overflow: visible; } }
