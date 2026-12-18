@@ -7,7 +7,7 @@
 @forelse ($orders as $order)
     <div class="card p-3 mb-3">
         <div class="d-flex justify-content-between">
-            <strong>Đơn #{{ $order->id }} · {{ $order->created_at->format('d/m/Y') }}</strong>
+            <a class="fw-bold text-dark" href="{{ route('orders.show', $order) }}">Đơn {{ $order->transferCode() }} · {{ $order->created_at->format('d/m/Y') }}</a>
             <span class="badge {{ $order->status === 'paid' ? 'text-bg-success' : 'text-bg-warning' }}">{{ $order->status === 'paid' ? 'Đã sở hữu' : 'Chờ xác nhận thanh toán' }}</span>
         </div>
         <ul class="my-2">@foreach ($order->items as $item)<li><a href="{{ route('templates.show', $item->template_id) }}">{{ $item->name }}</a></li>@endforeach</ul>

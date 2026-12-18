@@ -9,6 +9,18 @@ class Template extends Model
     protected $fillable = ['name', 'description', 'price', 'style', 'category_id'];
 
     // Mẫu người dùng được phép áp dụng: miễn phí hoặc đã thanh toán
+    public const STYLES = ['classic' => 'Cơ bản', 'modern' => 'Hiện đại', 'expert' => 'Chuyên gia'];
+
+    public function category()
+    {
+        return $this->belongsTo(Category::class);
+    }
+
+    public function styleLabel(): string
+    {
+        return self::STYLES[$this->style] ?? $this->style;
+    }
+
     public static function availableFor(int $userId)
     {
         $owned = array_keys(Order::templateStatuses($userId), 'paid');

@@ -15,29 +15,48 @@ class OrderController extends Controller
         return view('shop.orders', ['orders' => Order::with('items')->where('user_id', $request->user()->id)->latest()->get()]);
     }
 
-    public function store(Request $request)
+    public function checkout(Request $request)
     {
-        $userId = $request->user()->id;
-        // Giá luôn lấy từ database, không nhận từ trình duyệt
-        $templates = Template::findMany(session('cart', []))
-            ->except(array_keys(Order::templateStatuses($userId)));
+        $templates = $this->cartTemplates($request->user()->id);
 
         if ($templates->isEmpty()) {
             return redirect()->route('cart.index');
         }
 
-        DB::transaction(function () use ($templates, $userId) {
+        return view('shop.checkout', compact('templates'));
+    }
+
+    public function store(Request $request)
+    {
+        $userId = $request->user()->id;
+        $templates = $this->cartTemplates($userId);
+
+        if ($templates->isEmpty()) {
+            return redirect()->route('cart.index');
+        }
+
+        $order = DB::transaction(function () use ($templates, $userId) {
+            // Giá luôn lấy từ database, không nhận từ trình duyệt
             $total = $templates->sum('price');
             $order = Order::create(['user_id' => $userId, 'total' => $total, 'status' => $total > 0 ? 'pending' : 'paid']);
 
             foreach ($templates as $template) {
                 $order->items()->create(['template_id' => $template->id, 'name' => $template->name, 'price' => $template->price]);
             }
+
+            return $order;
         });
 
         session()->forget('cart');
 
-        return redirect()->route('orders.index')->with('status', 'Đã tạo đơn hàng.');
+        return redirect()->route('orders.show', $order);
+    }
+
+    public function show(Order $order)
+    {
+        Gate::authorize('view', $order);
+
+        return view('shop.order', ['order' => $order->load('items')]);
     }
 
     public function destroy(Order $order)
@@ -45,6 +64,12 @@ class OrderController extends Controller
         Gate::authorize('delete', $order);
         $order->delete();
 
-        return back()->with('status', 'Đã hủy đơn.');
+        return redirect()->route('orders.index')->with('status', 'Đã hủy đơn.');
+    }
+
+    private function cartTemplates(int $userId)
+    {
+        return Template::with('category')->findMany(session('cart', []))
+            ->except(array_keys(Order::templateStatuses($userId)));
     }
 }

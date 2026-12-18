@@ -10,7 +10,7 @@ class CartController extends Controller
 {
     public function index()
     {
-        return view('shop.cart', ['templates' => Template::findMany(session('cart', []))]);
+        return view('shop.cart', ['templates' => Template::with('category')->findMany(session('cart', []))]);
     }
 
     public function add(Request $request, Template $template)

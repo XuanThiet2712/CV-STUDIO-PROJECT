@@ -7,6 +7,11 @@ use App\Models\User;
 
 class OrderPolicy
 {
+    public function view(User $user, Order $order): bool
+    {
+        return $user->id === (int) $order->user_id;
+    }
+
     public function delete(User $user, Order $order): bool
     {
         return $user->id === (int) $order->user_id && $order->status === 'pending';
