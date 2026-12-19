@@ -242,4 +242,25 @@ class ExampleTest extends TestCase
             ->getJson("/orders/{$order->id}/status")->assertOk()->assertJson(['status' => 'pending']);
         $this->actingAs(User::factory()->create())->getJson("/orders/{$order->id}/status")->assertForbidden();
     }
+
+    public function test_simulate_command_marks_pending_order_paid(): void
+    {
+        $order = $this->pendingOrder();
+
+        $this->artisan('payment:simulate', ['order' => $order->id])->assertSuccessful();
+
+        $this->assertSame('paid', $order->fresh()->status);
+        $this->artisan('payment:simulate', ['order' => $order->id])->assertFailed();
+    }
+
+    public function test_admin_dashboard_lists_pending_orders_with_approve_button(): void
+    {
+        $admin = User::factory()->create();
+        $admin->forceFill(['is_admin' => true])->save();
+        $order = \App\Models\Order::create(['user_id' => User::factory()->create()->id, 'total' => 49000, 'status' => 'pending']);
+
+        $this->actingAs($admin)->get('/admin')->assertOk()->assertSee($order->transferCode())->assertSee('Duyệt');
+        $this->put("/admin/orders/{$order->id}")->assertRedirect();
+        $this->assertSame('paid', $order->fresh()->status);
+    }
 }
