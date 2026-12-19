@@ -1,0 +1,1 @@
+@include('errors.page', ['code' => 403, 'title' => 'Bạn không có quyền xem trang này', 'text' => 'Trang này dành cho tài khoản khác hoặc cần quyền quản trị. Nếu bạn nghĩ đây là nhầm lẫn, hãy liên hệ với chúng tôi.'])

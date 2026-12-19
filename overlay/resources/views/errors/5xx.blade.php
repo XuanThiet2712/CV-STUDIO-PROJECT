@@ -1,0 +1,1 @@
+@include('errors.page', ['code' => $exception->getStatusCode(), 'title' => 'Có lỗi phía chúng tôi', 'text' => 'Hệ thống gặp sự cố ngoài ý muốn. Bạn thử lại sau ít phút, nếu vẫn lỗi hãy báo cho chúng tôi.'])
