@@ -32,7 +32,7 @@ Cần: một VPS Ubuntu 24.04 (tối thiểu 1 GB RAM, nên 2 GB), một tên mi
    ```
 5. Mở `/var/www/cvstudio/.env` để điền `MAIL_`, `GEMINI_API_KEY`, `PAYMENT_`, `LEGAL_`, sau đó chạy `sudo php artisan config:cache`.
 
-Server không nạp dữ liệu mẫu. Vào Admin để tạo danh mục, mẫu CV và gói dịch vụ thật.
+Lệnh `migrate` tạo sẵn 9 mẫu CV (đây là các kiểu thiết kế đi kèm web) cùng 3 danh mục. Giá của từng mẫu chỉ là ví dụ, hãy vào Admin để sửa. Dữ liệu mẫu khác (gói dịch vụ) không được nạp trên server, bạn tạo trong Admin.
 
 Cập nhật bản mới: chạy lại `build-release.bat`, chép `cvstudio-release.zip` lên VPS rồi chạy `sudo bash update-server.sh`.
 

@@ -51,7 +51,7 @@ class TemplateController extends Controller
             'name' => ['required', 'string', 'max:100', Rule::unique('templates')->ignore($template->id)],
             'description' => ['required', 'string', 'max:1000'],
             'category_id' => ['nullable', 'exists:categories,id'],
-            'style' => ['required', 'in:classic,modern,expert'],
+            'style' => ['required', Rule::in(array_keys(Template::STYLES))],
             'price' => ['required', 'integer', 'min:0', 'max:100000000'],
         ]);
     }

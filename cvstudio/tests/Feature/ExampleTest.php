@@ -263,4 +263,18 @@ class ExampleTest extends TestCase
         $this->put("/admin/orders/{$order->id}")->assertRedirect();
         $this->assertSame('paid', $order->fresh()->status);
     }
+
+    public function test_home_shows_latest_templates_and_sections(): void
+    {
+        Template::create(['name' => 'Mau moi nhat', 'description' => 'x', 'price' => 0, 'style' => 'classic']);
+
+        $this->get('/')->assertOk()->assertSee('Mau moi nhat')->assertSee('Làm CV trong ba bước')->assertSee('Đăng ký miễn phí');
+        $this->actingAs(User::factory()->create())->get('/')->assertSee('Tạo CV mới');
+    }
+
+    public function test_error_pages_are_in_vietnamese(): void
+    {
+        $this->get('/khong-co-trang-nay')->assertNotFound()->assertSee('Không tìm thấy trang');
+        $this->actingAs(User::factory()->create())->get('/admin')->assertForbidden()->assertSee('không có quyền');
+    }
 }

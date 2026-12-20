@@ -12,7 +12,7 @@ class PageController extends Controller
 {
     public function home()
     {
-        return view('home', ['templates' => Template::with('category')->latest('id')->take(3)->get()]);
+        return view('home', ['templates' => Template::with('category')->latest('id')->take(6)->get()]);
     }
 
     public function dashboard(Request $request)
