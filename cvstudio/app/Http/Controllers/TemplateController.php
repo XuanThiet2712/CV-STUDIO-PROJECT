@@ -7,6 +7,7 @@ use App\Models\Order;
 use App\Models\Review;
 use App\Models\Template;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class TemplateController extends Controller
 {
@@ -16,7 +17,7 @@ class TemplateController extends Controller
             'q' => ['nullable', 'string', 'max:100'],
             'type' => ['nullable', 'in:free,premium'],
             'category' => ['nullable', 'exists:categories,id'],
-            'style' => ['nullable', 'in:classic,modern,expert'],
+            'style' => ['nullable', Rule::in(array_keys(Template::STYLES))],
             'sort' => ['nullable', 'in:price_asc,price_desc,newest,name'],
             'selected' => ['nullable', 'integer'],
         ]);

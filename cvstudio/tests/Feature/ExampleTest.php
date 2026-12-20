@@ -277,4 +277,25 @@ class ExampleTest extends TestCase
         $this->get('/khong-co-trang-nay')->assertNotFound()->assertSee('Không tìm thấy trang');
         $this->actingAs(User::factory()->create())->get('/admin')->assertForbidden()->assertSee('không có quyền');
     }
+
+    public function test_all_cv_styles_are_shipped_and_render(): void
+    {
+        $this->assertGreaterThanOrEqual(9, Template::count());
+
+        foreach (array_keys(Template::STYLES) as $style) {
+            $this->assertTrue(Template::where('style', $style)->exists(), "Thiếu mẫu cho kiểu $style");
+            $this->get('/templates?style='.$style)->assertOk();
+        }
+    }
+
+    public function test_builder_opens_with_every_style_and_about_page_has_faq(): void
+    {
+        $user = User::factory()->create();
+
+        foreach (Template::where('price', 0)->get() as $template) {
+            $this->actingAs($user)->get('/cvs/create?template='.$template->id)->assertOk();
+        }
+
+        $this->get('/about')->assertOk()->assertSee('Câu hỏi thường gặp');
+    }
 }

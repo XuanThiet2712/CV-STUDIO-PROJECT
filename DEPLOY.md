@@ -66,3 +66,29 @@ cd cvstudio
 ```
 
 Trang QR sẽ tự chuyển sang "Đã nhận mẫu" sau vài giây, và giao dịch hiện ở Admin, Giao dịch. Lệnh này không chạy khi `APP_ENV=production`.
+
+## Hosting thường (cPanel) có hay không có SSH
+
+Web chạy được trên hosting PHP thường, nếu hosting đáp ứng:
+
+- **PHP 8.3 trở lên.** Hãy xem phiên bản tối thiểu thật sự: sau khi chạy `build-shared-hosting.bat`, mở `vendor/composer/platform_check.php` trong file zip, dòng `PHP_VERSION_ID >= ...` cho biết bản PHP thấp nhất (80300 là 8.3, 80400 là 8.4). Chọn đúng bản đó (hoặc cao hơn) trong cPanel, mục Select PHP Version.
+- Bật các extension: curl, fileinfo, mbstring, openssl, pdo_mysql, zip.
+- Có MySQL/MariaDB, và chứng chỉ HTTPS miễn phí (AutoSSL hoặc Let's Encrypt).
+- Cho phép web gọi ra ngoài bằng HTTPS (cần cho Trợ lý AI và mã QR).
+
+### Các bước
+
+1. Chạy `build-shared-hosting.bat`. Nó tạo `cvstudio-hosting.zip` đã gồm thư viện, không gồm `.env` và dữ liệu thử.
+2. Trong cPanel, tạo một database MySQL và một tài khoản riêng cho nó (không dùng tài khoản gốc).
+3. Dùng File Manager tải `cvstudio-hosting.zip` lên **thư mục ngang hàng với `public_html`** (ví dụ `/home/tenban/cvstudio`) rồi giải nén. Không để thư mục này nằm trong `public_html`, vì sẽ lộ mã nguồn.
+4. Chép **toàn bộ nội dung** thư mục `cvstudio/public` vào `public_html`, sau đó xóa `index.php` ở đó và đổi tên `index.shared.php` thành `index.php`. Nếu bạn đặt thư mục ứng dụng tên khác `cvstudio`, sửa dòng `$app_dir` trong file này.
+5. Tạo file `cvstudio/.env` từ `.env.example`, điền: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://ten-mien-cua-ban.com`, thông tin database, `SESSION_SECURE_COOKIE=true`, rồi các khóa `MAIL_`, `GEMINI_API_KEY`, `PAYMENT_`, `LEGAL_`. `APP_KEY` lấy từ `.env` trên máy bạn (hoặc tạo bằng `php artisan key:generate` nếu có SSH).
+6. Tạo bảng dữ liệu:
+   - **Có SSH hoặc Terminal:** `cd ~/cvstudio && php artisan migrate --force`. Đây là cách nên dùng.
+   - **Không có SSH:** xuất database trên máy bạn bằng phpMyAdmin (XAMPP), nhập vào database trên hosting. Cách này mang theo cả tài khoản và đơn hàng thử, bạn cần xóa chúng trong phpMyAdmin hoặc Admin trước khi mở. Sau khi nhập, tài khoản Admin của bạn dùng được ngay.
+7. Cho phép ghi vào `storage` và `bootstrap/cache` (quyền 755 hoặc 775).
+8. Mở tên miền. Nếu trang trắng, bật thử `APP_DEBUG=true` trong vài phút để xem lỗi, rồi tắt lại ngay.
+
+Cập nhật bản mới: chạy lại `build-shared-hosting.bat`, tải lên và ghi đè mã nguồn (đừng ghi đè `.env`), rồi chạy lại `migrate` hoặc nhập thêm phần dữ liệu mới.
+
+Tự xác nhận chuyển khoản (SePay) cũng chạy được trên hosting thường, miễn là địa chỉ webhook là tên miền HTTPS công khai.

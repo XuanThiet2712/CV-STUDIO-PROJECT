@@ -9,7 +9,17 @@ class Template extends Model
     protected $fillable = ['name', 'description', 'price', 'style', 'category_id'];
 
     // Mẫu người dùng được phép áp dụng: miễn phí hoặc đã thanh toán
-    public const STYLES = ['classic' => 'Cơ bản', 'modern' => 'Hiện đại', 'expert' => 'Chuyên gia'];
+    public const STYLES = [
+        'classic' => 'Cơ bản',
+        'modern' => 'Hiện đại',
+        'expert' => 'Chuyên gia',
+        'minimal' => 'Tối giản',
+        'sidebar' => 'Thanh bên',
+        'bold' => 'Nổi bật',
+        'elegant' => 'Thanh lịch',
+        'timeline' => 'Dòng thời gian',
+        'compact' => 'Gọn gàng',
+    ];
 
     public function category()
     {
