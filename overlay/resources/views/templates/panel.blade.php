@@ -3,7 +3,7 @@
         <div class="panel-head"><span>{{ ($detail ?? false) ? 'Mua mẫu này' : 'Mẫu đang chọn' }}</span><span>{{ $selected->styleLabel() }}</span></div>
         <div class="panel-body">
             <div class="d-flex gap-3 mb-3">
-                <div class="thumb">@include('templates.sheet', ['style' => $selected->style])</div>
+                <button type="button" class="thumb thumb-btn" data-bs-toggle="modal" data-bs-target="#sheetModal" aria-label="Phóng to mẫu {{ $selected->name }}">@include('templates.sheet', ['style' => $selected->style])<span class="thumb-zoom" aria-hidden="true">Phóng to</span></button>
                 <div>
                     <h2 class="h4 fw-bold mb-1">{{ $selected->name }}</h2>
                     <div class="small text-secondary">{{ $selected->category?->name ?? 'Chưa phân loại' }}</div>
@@ -31,6 +31,14 @@
             @unless ($detail ?? false)
                 <a class="d-block text-center mt-3 text-link" href="{{ route('templates.show', $selected) }}">Xem chi tiết và đánh giá</a>
             @endunless
+        </div>
+    </div>
+    <div class="modal fade" id="sheetModal" tabindex="-1" aria-labelledby="sheetModalTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" style="max-width: 600px">
+            <div class="modal-content">
+                <div class="modal-header border-0 pb-0"><h2 class="h5 fw-bold mb-0" id="sheetModalTitle">{{ $selected->name }} · {{ $selected->styleLabel() }}</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button></div>
+                <div class="modal-body">@include('templates.sheet', ['style' => $selected->style])<p class="small text-secondary mt-3 mb-0">Họ tên, ảnh và nội dung trong hình chỉ là ví dụ minh họa.</p></div>
+            </div>
         </div>
     </div>
 @endif

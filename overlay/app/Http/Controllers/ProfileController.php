@@ -17,6 +17,17 @@ class ProfileController extends Controller
         return back()->with('status', 'Đã lưu hồ sơ.');
     }
 
+    public function avatar(Request $request)
+    {
+        $data = $request->validate([
+            'avatar' => ['nullable', 'string', 'max:60000', 'regex:#^data:image/jpeg;base64,[A-Za-z0-9+/=]+$#'],
+        ]);
+
+        $request->user()->forceFill(['avatar' => $data['avatar'] ?? null])->save();
+
+        return back()->with('status', 'Đã cập nhật ảnh đại diện.');
+    }
+
     public function password(Request $request)
     {
         $data = $request->validate([

@@ -64,6 +64,8 @@
         <details><summary>Làm sao để tải CV dạng PDF?</summary><p>Trong trang Tạo CV, bấm "Xuất PDF", ở hộp thoại in chọn "Lưu dưới dạng PDF". Nếu thấy ngày giờ hoặc đường dẫn ở mép giấy, hãy tắt tùy chọn "Đầu trang và chân trang".</p></details>
         <details><summary>Tôi có đổi mẫu cho CV đã viết được không?</summary><p>Được. Mở CV, chọn mẫu khác ở đầu form, nội dung bạn đã nhập được giữ nguyên.</p></details>
         <details><summary>Dữ liệu CV của tôi được dùng thế nào?</summary><p>CV được lưu trong tài khoản của bạn để bạn mở lại và chỉnh sửa. Khi dùng Trợ lý AI, nội dung CV (trừ thông tin liên hệ và ảnh) được gửi tới dịch vụ AI để xử lý. Chi tiết nằm trong <a href="{{ route('privacy') }}">Chính sách bảo mật</a>.</p></details>
+        <details><summary>Tôi có thể bán CV của mình không?</summary><p>Được. Bạn đăng ký làm người bán ở mục "Gian hàng của tôi". Sau khi được duyệt, bạn đăng một CV đã làm, đặt giá, và nhận tiền mỗi khi có người mua. Họ tên, liên hệ và ảnh của bạn được loại bỏ khỏi bản bán.</p></details>
+        <details><summary>Mua CV cộng đồng thì tôi nhận được gì?</summary><p>Một bản sao chỉnh sửa được trong tài khoản của bạn. Bạn điền thông tin cá nhân của mình và sửa nội dung cho phù hợp.</p></details>
         <details><summary>Kết quả của Trợ lý AI có chính xác không?</summary><p>Chỉ để tham khảo. AI có thể sai hoặc chưa phù hợp, bạn cần tự đọc lại và chỉnh trước khi nộp.</p></details>
     </div>
 </section>

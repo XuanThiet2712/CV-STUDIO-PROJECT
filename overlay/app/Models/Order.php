@@ -13,17 +13,9 @@ class Order extends Model
         return 'CVS'.$this->id;
     }
 
-    // Link ảnh VietQR; trả về null khi chưa cấu hình tài khoản nhận tiền
     public function qrUrl(): ?string
     {
-        ['bank' => $bank, 'account' => $account, 'holder' => $holder] = config('payment');
-
-        if (! $bank || ! $account) {
-            return null;
-        }
-
-        return 'https://img.vietqr.io/image/'.rawurlencode($bank).'-'.rawurlencode($account).'-compact2.png?'
-            .http_build_query(['amount' => $this->total, 'addInfo' => $this->transferCode(), 'accountName' => $holder]);
+        return \App\Support\TransferQr::url((int) $this->total, $this->transferCode());
     }
 
     public function items()

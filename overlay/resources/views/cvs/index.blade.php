@@ -12,6 +12,7 @@
         <div><strong>{{ $cv->title }}</strong><div class="small text-secondary">Sửa lúc {{ $cv->updated_at->timezone('Asia/Ho_Chi_Minh')->format('H:i d/m/Y') }}</div></div>
         <div class="d-flex gap-2">
             <a class="btn btn-outline-primary" href="{{ route('cvs.edit', $cv) }}">Sửa</a>
+            <form method="post" action="{{ route('cvs.duplicate', $cv) }}">@csrf<button class="btn btn-outline-primary">Nhân bản</button></form>
             <form method="post" action="{{ route('cvs.destroy', $cv) }}" onsubmit="return confirm('Xóa CV này?')">@csrf @method('DELETE')<button class="btn btn-outline-danger">Xóa</button></form>
         </div>
     </div>

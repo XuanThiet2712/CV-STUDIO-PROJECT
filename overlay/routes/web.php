@@ -3,6 +3,7 @@
 use App\Http\Controllers\AiController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CartController;
+use App\Http\Controllers\CommunityController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\CvController;
@@ -10,12 +11,14 @@ use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\PaymentWebhookController;
 use App\Http\Controllers\ReviewController;
+use App\Http\Controllers\SellerController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\TemplateController;
 use App\Http\Controllers\Admin\AdminController;
 use App\Http\Controllers\Admin\TemplateController as AdminTemplateController;
 use App\Http\Controllers\Admin\CategoryController;
+use App\Http\Controllers\Admin\CommunityController as AdminCommunityController;
 use App\Http\Controllers\Admin\PlanController;
 use App\Http\Middleware\EnsureAdmin;
 use Illuminate\Support\Facades\Route;
@@ -28,6 +31,7 @@ Route::post('/webhooks/sepay', [PaymentWebhookController::class, 'sepay'])->midd
 Route::view('/privacy', 'legal.privacy')->name('privacy');
 Route::view('/terms', 'legal.terms')->name('terms');
 Route::view('/about', 'about')->name('about');
+Route::get('/community', [CommunityController::class, 'index'])->name('community.index');
 Route::view('/contact', 'contact')->name('contact');
 Route::post('/contact', [ContactController::class, 'store'])->middleware('throttle:5,1')->name('contact.store');
 
@@ -65,8 +69,21 @@ Route::middleware('auth')->group(function () {
     Route::get('/favorites', [FavoriteController::class, 'index'])->name('favorites.index');
     Route::post('/favorites/{template}', [FavoriteController::class, 'toggle'])->name('favorites.toggle');
     Route::post('/templates/{template}/reviews', [ReviewController::class, 'store'])->name('reviews.store');
+    Route::put('/profile/avatar', [ProfileController::class, 'avatar'])->name('profile.avatar');
+    Route::post('/cvs/{cv}/duplicate', [CvController::class, 'duplicate'])->name('cvs.duplicate');
+    Route::get('/seller', [SellerController::class, 'index'])->name('seller.index');
+    Route::post('/seller/apply', [SellerController::class, 'apply'])->name('seller.apply');
+    Route::get('/seller/listings/create', [SellerController::class, 'createListing'])->name('seller.listings.create');
+    Route::post('/seller/listings', [SellerController::class, 'storeListing'])->name('seller.listings.store');
+    Route::delete('/seller/listings/{listing}', [SellerController::class, 'destroyListing'])->name('seller.listings.destroy');
+    Route::get('/purchases', [CommunityController::class, 'purchases'])->name('community.purchases');
+    Route::get('/purchases/{order}', [CommunityController::class, 'orderShow'])->name('community.orders.show');
+    Route::post('/purchases/{order}/claim', [CommunityController::class, 'claim'])->name('community.claim');
+    Route::post('/community/{listing}/buy', [CommunityController::class, 'buy'])->name('community.buy');
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 });
+
+Route::get('/community/{listing}', [CommunityController::class, 'show'])->name('community.show');
 
 Route::middleware(['auth', EnsureAdmin::class])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', [AdminController::class, 'dashboard'])->name('dashboard');
@@ -81,4 +98,8 @@ Route::middleware(['auth', EnsureAdmin::class])->prefix('admin')->name('admin.')
     Route::resource('categories', CategoryController::class)->only('index', 'store', 'destroy');
     Route::resource('plans', PlanController::class)->except('show', 'create');
     Route::resource('templates', AdminTemplateController::class)->except('show', 'create');
+    Route::get('/community', [AdminCommunityController::class, 'index'])->name('community');
+    Route::put('/community/sellers/{profile}/{decision}', [AdminCommunityController::class, 'sellerDecision'])->name('community.sellers.decide');
+    Route::put('/community/listings/{listing}/{decision}', [AdminCommunityController::class, 'listingDecision'])->name('community.listings.decide');
+    Route::put('/community/orders/{order}/approve', [AdminCommunityController::class, 'approveOrder'])->name('community.orders.approve');
 });

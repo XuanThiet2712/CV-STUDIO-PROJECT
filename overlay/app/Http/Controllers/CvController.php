@@ -45,6 +45,17 @@ class CvController extends Controller
         return back()->with('status', 'Đã lưu CV.');
     }
 
+    public function duplicate(Cv $cv)
+    {
+        Gate::authorize('update', $cv);
+
+        $copy = $cv->replicate(['created_at', 'updated_at']);
+        $copy->title = mb_substr($cv->title, 0, 80).' (bản sao)';
+        $copy->save();
+
+        return redirect()->route('cvs.edit', $copy)->with('status', 'Đã nhân bản CV.');
+    }
+
     public function destroy(Cv $cv)
     {
         Gate::authorize('delete', $cv);

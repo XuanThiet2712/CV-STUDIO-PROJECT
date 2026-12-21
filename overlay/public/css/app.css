@@ -192,3 +192,45 @@ h1, h2, h3, h4, h5 { letter-spacing: -.02em; }
 .faq details[open] summary::after { content: "–"; }
 .faq p { margin: 12px 0 0; color: var(--muted); max-width: 46rem; }
 .lead-wide { max-width: 40rem; }
+
+/* ===== Người bán, CV cộng đồng, ảnh đại diện ===== */
+.avatar { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; background: #E0E7FF; color: #3730A3; display: inline-grid; place-items: center; font-weight: 700; font-size: .8rem; flex: none; }
+.avatar-lg { width: 72px; height: 72px; font-size: 1.6rem; }
+.chip.bad { background: #FEE2E2; color: #991B1B; }
+.sheet p.locked i { display: block; height: 1.3cqw; background: #E5E7EB; border-radius: 1cqw; margin-bottom: 1.2cqw; }
+.sheet p.locked i:last-child { width: 62%; }
+
+/* ===== Ảnh đại diện mẫu trên bản xem trước ===== */
+.sheet header { display: flow-root; }
+.sheet .ph { float: right; width: 11cqw; height: 14.7cqw; margin: 0 0 1.5cqw 3cqw; border-radius: 1.2cqw; overflow: hidden; background: #E6EAF7; }
+.sheet .ph svg { display: block; width: 100%; height: 100%; }
+.sheet.modern .ph, .sheet.bold .ph { box-shadow: 0 0 0 .5cqw rgba(255, 255, 255, .92); }
+.sheet.expert .ph, .sheet.elegant .ph { float: none; display: block; margin: 0 auto 2cqw; }
+.sheet.sidebar .ph { float: none; width: 17cqw; height: 22.7cqw; margin: 0 0 3.5cqw; border-radius: 1.5cqw; }
+
+/* ===== Kho mẫu rộng ===== */
+.wide-main { max-width: 1760px; margin-inline: auto; padding-inline: clamp(16px, 3vw, 56px) !important; }
+.tpl-grid { --min: 230px; display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--min), 1fr)); gap: 20px; }
+.thumb-btn { position: relative; border: 0; padding: 0; background: none; cursor: zoom-in; text-align: left; }
+.thumb-zoom { position: absolute; inset: auto 4px 4px auto; background: rgba(17, 24, 39, .85); color: #fff; font-size: .62rem; padding: 1px 6px; border-radius: 999px; opacity: 0; transition: opacity .15s; }
+.thumb-btn:hover .thumb-zoom, .thumb-btn:focus-visible .thumb-zoom { opacity: 1; }
+#tplSize { width: 110px; accent-color: #4F46E5; }
+
+/* ===== Dễ nhìn hơn: chữ, khoảng cách, tiêu điểm ===== */
+html { scroll-behavior: smooth; }
+body { line-height: 1.65; -webkit-font-smoothing: antialiased; }
+h1, h2, h3, h4, h5 { line-height: 1.2; }
+::selection { background: #E0E7FF; }
+:focus-visible { outline: 2px solid #4F46E5; outline-offset: 2px; }
+.text-secondary { color: #5B6472 !important; }
+.btn { transition: background-color .15s, border-color .15s, color .15s, box-shadow .15s; }
+.btn-primary:hover { box-shadow: 0 8px 18px -10px rgba(79, 70, 229, .8); }
+.form-control:focus, .form-select:focus { border-color: #818CF8; box-shadow: 0 0 0 .2rem rgba(79, 70, 229, .15); }
+.panel { box-shadow: 0 1px 2px rgba(17, 24, 39, .04), 0 10px 28px -18px rgba(17, 24, 39, .2); }
+.pick { border-radius: 14px; transition: border-color .15s, box-shadow .15s; }
+.pick:hover { box-shadow: 0 12px 30px -20px rgba(17, 24, 39, .4); }
+.how-num { margin-bottom: 14px; }
+@media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .btn, .pick, .thumb-zoom { transition: none; }
+}
