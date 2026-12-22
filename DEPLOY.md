@@ -92,3 +92,7 @@ Web chạy được trên hosting PHP thường, nếu hosting đáp ứng:
 Cập nhật bản mới: chạy lại `build-shared-hosting.bat`, tải lên và ghi đè mã nguồn (đừng ghi đè `.env`), rồi chạy lại `migrate` hoặc nhập thêm phần dữ liệu mới.
 
 Tự xác nhận chuyển khoản (SePay) cũng chạy được trên hosting thường, miễn là địa chỉ webhook là tên miền HTTPS công khai.
+
+## Trình thiết kế CV tự do
+
+Thiết kế được lưu vào database cùng ảnh nhúng trong đó (mỗi ảnh tối đa khoảng 900 KB, cả thiết kế tối đa 3 MB). Với XAMPP, thiết lập mặc định của MariaDB (`max_allowed_packet`) có thể nhỏ hơn mức này và làm việc lưu thất bại. Mở `my.ini` của XAMPP (thư mục `mysql\bin`), tìm `max_allowed_packet` và đặt `16M`, rồi khởi động lại MySQL. Hosting thường đã đặt giá trị này đủ lớn.

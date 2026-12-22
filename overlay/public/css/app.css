@@ -234,3 +234,34 @@ h1, h2, h3, h4, h5 { line-height: 1.2; }
     html { scroll-behavior: auto; }
     .btn, .pick, .thumb-zoom { transition: none; }
 }
+
+/* ===== Trình thiết kế CV tự do ===== */
+.design-thumb { display: block; width: 100%; aspect-ratio: 210 / 297; object-fit: cover; background: #fff; box-shadow: 0 1px 2px rgba(17, 24, 39, .08), 0 14px 30px -18px rgba(17, 24, 39, .4); }
+.design-thumb-empty { display: grid; place-items: center; color: var(--muted); font-size: .85rem; background: #EEF2FF; }
+.designer-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+.designer-bar #title { max-width: 240px; }
+.designer { display: grid; grid-template-columns: 92px minmax(0, 1fr) 330px; gap: 12px; height: calc(100vh - 200px); min-height: 640px; }
+.tools { display: flex; flex-direction: column; gap: 6px; }
+.tools .btn { font-size: .78rem; padding: 10px 4px; line-height: 1.2; }
+.stage { overflow: auto; background: #E9ECF2; border-radius: 12px; padding: 24px; }
+#pageWrap { position: relative; margin: 0 auto; }
+#page { position: absolute; left: 0; top: 0; width: 794px; height: 1123px; transform-origin: 0 0; background: #fff; box-shadow: 0 8px 30px rgba(17, 24, 39, .18); overflow: hidden; }
+#page .de { cursor: move; touch-action: none; user-select: none; }
+#selBox { position: absolute; border: 1.5px solid #4F46E5; pointer-events: none; }
+#selBox .h { position: absolute; width: 10px; height: 10px; background: #fff; border: 1.5px solid #4F46E5; border-radius: 2px; pointer-events: auto; touch-action: none; }
+.h-nw { left: -6px; top: -6px; cursor: nwse-resize; } .h-n { left: calc(50% - 5px); top: -6px; cursor: ns-resize; }
+.h-ne { right: -6px; top: -6px; cursor: nesw-resize; } .h-e { right: -6px; top: calc(50% - 5px); cursor: ew-resize; }
+.h-se { right: -6px; bottom: -6px; cursor: nwse-resize; } .h-s { left: calc(50% - 5px); bottom: -6px; cursor: ns-resize; }
+.h-sw { left: -6px; bottom: -6px; cursor: nesw-resize; } .h-w { left: -6px; top: calc(50% - 5px); cursor: ew-resize; }
+.props { overflow: auto; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+.pl { display: block; margin: 6px 0 2px; font-size: .78rem; font-weight: 600; color: var(--muted); }
+.layer { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 5px 8px; border-radius: 6px; font-size: .85rem; }
+.layer:hover { background: #F3F4F6; }
+.layer.on { background: #EEF2FF; color: #3730A3; }
+.layer-type { color: var(--muted); font-size: .75rem; margin-right: 6px; }
+@media (max-width: 991px) {
+    .designer { grid-template-columns: 1fr; height: auto; }
+    .stage { height: 70vh; }
+    .tools { flex-direction: row; flex-wrap: wrap; }
+    .tools .btn { flex: 1 1 28%; }
+}

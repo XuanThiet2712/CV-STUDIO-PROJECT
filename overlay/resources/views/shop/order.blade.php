@@ -45,9 +45,10 @@
     </div>
 </div>
 @unless ($paid)
+@php($statusUrl = route('orders.status', $order))
 <script>
 (() => {
-    const url = @json(route('orders.status', $order));
+    const url = @json($statusUrl);
     const timer = setInterval(async () => {
         if (document.hidden) return;
         try {

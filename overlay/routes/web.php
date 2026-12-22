@@ -4,6 +4,7 @@ use App\Http\Controllers\AiController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CommunityController;
+use App\Http\Controllers\DesignController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\CvController;
@@ -80,6 +81,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/purchases/{order}', [CommunityController::class, 'orderShow'])->name('community.orders.show');
     Route::post('/purchases/{order}/claim', [CommunityController::class, 'claim'])->name('community.claim');
     Route::post('/community/{listing}/buy', [CommunityController::class, 'buy'])->name('community.buy');
+    Route::resource('designs', DesignController::class)->except('show');
+    Route::post('/designs/{design}/duplicate', [DesignController::class, 'duplicate'])->name('designs.duplicate');
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 });
 

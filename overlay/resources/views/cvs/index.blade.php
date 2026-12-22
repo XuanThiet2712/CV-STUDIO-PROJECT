@@ -5,7 +5,7 @@
 @if (session('status'))<div class="alert alert-success">{{ session('status') }}</div>@endif
 <div class="d-flex justify-content-between mb-4">
     <h1 class="h3 fw-bold">CV của tôi</h1>
-    <a class="btn btn-primary" href="{{ route('cvs.create') }}">Tạo CV mới</a>
+    <div class="d-flex gap-2"><a class="btn btn-outline-primary" href="{{ route('designs.index') }}">Thiết kế tự do</a><a class="btn btn-primary" href="{{ route('cvs.create') }}">Tạo CV mới</a></div>
 </div>
 @forelse ($cvs as $cv)
     <div class="card p-3 mb-3 flex-row justify-content-between align-items-center gap-2">

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Cv;
+use App\Models\Design;
 use App\Models\Template;
 use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
@@ -412,5 +413,83 @@ class ExampleTest extends TestCase
         $this->get('/templates')->assertOk()->assertSee('tplGrid', false)->assertSee('<svg', false)->assertSee('sheetModal', false);
         $this->get('/')->assertOk()->assertSee('Nguyễn Minh Anh')->assertSee('Trần Quốc Bảo');
         $this->get('/community')->assertOk()->assertSee('tpl-grid', false);
+    }
+
+    private function sampleDoc(array $override = []): array
+    {
+        return ['v' => 1, 'page' => ['bg' => '#ffffff'], 'elements' => [array_merge([
+            'id' => 'e1', 'type' => 'text', 'name' => 'Ten', 'x' => 10, 'y' => 10, 'w' => 200, 'h' => 40,
+            'fill' => 'none', 'stroke' => 'none', 'sw' => 0, 'radius' => 0, 'opacity' => 1,
+            'text' => 'Xin chao', 'font' => 'Inter', 'size' => 20, 'weight' => 700, 'italic' => false,
+            'align' => 'left', 'color' => '#111827', 'lh' => 1.4, 'ls' => 0, 'upper' => false,
+        ], $override)]];
+    }
+
+    public function test_designer_saves_updates_and_lists_designs(): void
+    {
+        $user = User::factory()->create();
+        $png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+        $doc = $this->sampleDoc();
+        $doc['elements'][] = ['id' => 'e2', 'type' => 'image', 'name' => 'Anh', 'x' => 0, 'y' => 0, 'w' => 100, 'h' => 100, 'fill' => 'none', 'stroke' => '#ffffff', 'sw' => 4, 'radius' => 9999, 'opacity' => 1, 'src' => $png, 'fit' => 'cover'];
+
+        $this->actingAs($user)->get('/designs')->assertOk()->assertSee('Thiết kế CV tự do');
+        $this->get('/designs/create?preset=dark')->assertOk()->assertSee('window.DESIGNER', false);
+
+        $res = $this->postJson('/designs', ['title' => 'Mau cua toi', 'doc' => $doc, 'thumb' => 'data:image/jpeg;base64,/9j/4AAQSkZJRg=='])->assertOk();
+        $design = Design::first();
+        $this->assertSame($design->id, $res->json('id'));
+        $this->assertSame('Xin chao', $design->doc['elements'][0]['text']);
+
+        $doc['elements'][0]['text'] = 'Da sua';
+        $this->putJson("/designs/{$design->id}", ['title' => 'Mau moi', 'doc' => $doc])->assertOk();
+        $this->assertSame('Da sua', $design->fresh()->doc['elements'][0]['text']);
+        $this->assertNotNull($design->fresh()->thumb);
+
+        $this->get("/designs/{$design->id}/edit")->assertOk()->assertSee('Da sua');
+        $this->get('/designs')->assertSee('Mau moi');
+    }
+
+    public function test_designer_rejects_unsafe_or_invalid_documents(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        $this->postJson('/designs', ['title' => 'x', 'doc' => $this->sampleDoc(['color' => 'red'])])->assertStatus(422);
+        $this->postJson('/designs', ['title' => 'x', 'doc' => $this->sampleDoc(['font' => 'Comic Sans'])])->assertStatus(422);
+        $this->postJson('/designs', ['title' => 'x', 'doc' => $this->sampleDoc(['type' => 'script'])])->assertStatus(422);
+        $this->postJson('/designs', ['title' => 'x', 'doc' => $this->sampleDoc(['w' => 0])])->assertStatus(422);
+
+        $img = fn (string $src) => $this->sampleDoc(['type' => 'image', 'src' => $src, 'fit' => 'cover']);
+        $this->postJson('/designs', ['title' => 'x', 'doc' => $img('javascript:alert(1)')])->assertStatus(422);
+        $this->postJson('/designs', ['title' => 'x', 'doc' => $img('data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=')])->assertStatus(422);
+        $this->postJson('/designs', ['title' => 'x', 'doc' => $img('data:image/png;base64,@@@@')])->assertStatus(422);
+
+        $many = $this->sampleDoc();
+        $many['elements'] = array_map(fn ($i) => array_merge($many['elements'][0], ['id' => "e$i"]), range(1, 81));
+        $this->postJson('/designs', ['title' => 'x', 'doc' => $many])->assertStatus(422);
+
+        $this->assertSame(0, Design::count());
+    }
+
+    public function test_designs_are_private_duplicable_and_limited(): void
+    {
+        $owner = User::factory()->create();
+        $other = User::factory()->create();
+        $design = Design::create(['user_id' => $owner->id, 'title' => 'Rieng', 'doc' => $this->sampleDoc()]);
+
+        $this->get('/designs')->assertRedirect('/login');
+        $this->actingAs($other)->get("/designs/{$design->id}/edit")->assertForbidden();
+        $this->putJson("/designs/{$design->id}", ['title' => 'x', 'doc' => $this->sampleDoc()])->assertForbidden();
+        $this->post("/designs/{$design->id}/duplicate")->assertForbidden();
+        $this->delete("/designs/{$design->id}")->assertForbidden();
+        $this->assertSame('Rieng', $design->fresh()->title);
+
+        $this->actingAs($owner)->post("/designs/{$design->id}/duplicate")->assertRedirect();
+        $this->assertTrue(Design::where('title', 'Rieng (bản sao)')->exists());
+
+        for ($i = Design::where('user_id', $owner->id)->count(); $i < 30; $i++) {
+            Design::create(['user_id' => $owner->id, 'title' => "D$i", 'doc' => $this->sampleDoc()]);
+        }
+        $this->postJson('/designs', ['title' => 'Thua', 'doc' => $this->sampleDoc()])->assertStatus(422);
     }
 }

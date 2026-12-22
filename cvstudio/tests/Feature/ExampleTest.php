@@ -298,4 +298,119 @@ class ExampleTest extends TestCase
 
         $this->get('/about')->assertOk()->assertSee('Câu hỏi thường gặp');
     }
+
+    private function makeAdmin(): User
+    {
+        $admin = User::factory()->create();
+        $admin->forceFill(['is_admin' => true])->save();
+
+        return $admin;
+    }
+
+    private function makeApprovedSeller(): User
+    {
+        $user = User::factory()->create();
+        \App\Models\SellerProfile::create(['user_id' => $user->id, 'status' => 'approved', 'pitch' => 'x', 'payout_info' => 'MB 123']);
+
+        return $user;
+    }
+
+    public function test_seller_application_is_encrypted_and_needs_admin_approval(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user)->get('/seller/listings/create')->assertForbidden();
+
+        $data = ['pitch' => 'Toi lam nhan su', 'payout_info' => 'MB 123 NGUYEN A'];
+        $this->post('/seller/apply', $data)->assertSessionHasErrors('terms');
+        $this->post('/seller/apply', $data + ['terms' => '1'])->assertRedirect('/seller');
+
+        $profile = \App\Models\SellerProfile::first();
+        $this->assertSame('pending', $profile->status);
+        $this->assertSame('MB 123 NGUYEN A', $profile->payout_info);
+        $this->assertNotSame('MB 123 NGUYEN A', \Illuminate\Support\Facades\DB::table('seller_profiles')->value('payout_info'));
+        $this->get('/seller/listings/create')->assertForbidden();
+
+        $this->actingAs($user)->put("/admin/community/sellers/{$profile->id}/approved")->assertForbidden();
+        $this->actingAs($this->makeAdmin())->put("/admin/community/sellers/{$profile->id}/approved")->assertRedirect();
+        $this->actingAs($user)->get('/seller/listings/create')->assertOk();
+    }
+
+    public function test_community_listing_locked_preview_purchase_and_claim(): void
+    {
+        config(['community.commission' => 20]);
+        $seller = $this->makeApprovedSeller();
+        $cv = Cv::create(['user_id' => $seller->id, 'title' => 'CV Goc', 'color' => '#4F46E5', 'font' => 'Inter', 'layout' => 'one',
+            'data' => ['name' => 'Nguyen Van A', 'email' => 'a@x.com', 'job' => 'Nhan su', 'summary' => 'TOM TAT HIEN THI', 'experience' => 'BI_MAT_KINH_NGHIEM', 'education' => 'Dai hoc']]);
+
+        $this->actingAs($seller)->post('/seller/listings', ['cv_id' => $cv->id, 'title' => 'CV Nhan su', 'description' => 'Mo ta', 'price' => 50000, 'confirm' => '1'])->assertRedirect('/seller');
+        $listing = \App\Models\CvListing::first();
+        $this->assertSame('pending', $listing->status);
+        $this->assertArrayNotHasKey('name', $listing->data);
+        $this->assertArrayNotHasKey('email', $listing->data);
+
+        $this->get('/community')->assertDontSee('CV Nhan su');
+        $this->actingAs(User::factory()->create())->get("/community/{$listing->id}")->assertNotFound();
+
+        $admin = $this->makeAdmin();
+        $this->actingAs($admin)->put("/admin/community/listings/{$listing->id}/approved")->assertRedirect();
+
+        $this->actingAs(User::factory()->create())->get('/community')->assertSee('CV Nhan su');
+        $this->get("/community/{$listing->id}")->assertOk()->assertSee('TOM TAT HIEN THI')->assertSee('Kinh nghiệm')->assertDontSee('BI_MAT_KINH_NGHIEM');
+
+        $this->actingAs($seller)->post("/community/{$listing->id}/buy")->assertForbidden();
+
+        $buyer = User::factory()->create();
+        $this->actingAs($buyer)->post("/community/{$listing->id}/buy")->assertRedirect();
+        $order = \App\Models\ListingOrder::first();
+        $this->assertSame('pending', $order->status);
+        $this->assertSame(40000, (int) $order->seller_amount);
+        $this->post("/purchases/{$order->id}/claim")->assertForbidden();
+        $this->actingAs(User::factory()->create())->get("/purchases/{$order->id}")->assertForbidden();
+
+        $this->actingAs($admin)->put("/admin/community/orders/{$order->id}/approve")->assertRedirect();
+        $this->actingAs($buyer)->post("/purchases/{$order->id}/claim")->assertRedirect();
+
+        $copy = Cv::where('user_id', $buyer->id)->first();
+        $this->assertSame('BI_MAT_KINH_NGHIEM', $copy->data['experience']);
+        $this->assertSame($buyer->name, $copy->data['name']);
+
+        $this->post("/purchases/{$order->id}/claim")->assertRedirect("/cvs/{$copy->id}/edit");
+        $this->assertSame(1, Cv::where('user_id', $buyer->id)->count());
+    }
+
+    public function test_listing_needs_enough_content_and_valid_price(): void
+    {
+        $seller = $this->makeApprovedSeller();
+        $thin = Cv::create(['user_id' => $seller->id, 'title' => 'Ngan', 'color' => '#4F46E5', 'font' => 'Inter', 'layout' => 'one', 'data' => ['summary' => 'Mot muc']]);
+        $base = ['cv_id' => $thin->id, 'title' => 'T', 'description' => 'D', 'confirm' => '1'];
+
+        $this->actingAs($seller)->post('/seller/listings', $base + ['price' => 50000])->assertSessionHasErrors('cv_id');
+        $this->post('/seller/listings', $base + ['price' => 5])->assertSessionHasErrors('price');
+        $this->assertSame(0, \App\Models\CvListing::count());
+    }
+
+    public function test_avatar_update_and_cv_duplicate(): void
+    {
+        $user = User::factory()->create();
+        $other = User::factory()->create();
+
+        $this->actingAs($user)->put('/profile/avatar', ['avatar' => 'khong-phai-anh'])->assertSessionHasErrors('avatar');
+        $this->put('/profile/avatar', ['avatar' => 'data:image/jpeg;base64,/9j/4AAQSkZJRg=='])->assertSessionHasNoErrors();
+        $this->assertStringStartsWith('data:image/jpeg', $user->fresh()->avatar);
+        $this->put('/profile/avatar', ['avatar' => ''])->assertSessionHasNoErrors();
+        $this->assertNull($user->fresh()->avatar);
+
+        $cv = Cv::create(['user_id' => $user->id, 'title' => 'CV A', 'color' => '#4F46E5', 'font' => 'Inter', 'layout' => 'one', 'data' => ['name' => 'A']]);
+        $this->actingAs($other)->post("/cvs/{$cv->id}/duplicate")->assertForbidden();
+        $this->actingAs($user)->post("/cvs/{$cv->id}/duplicate")->assertRedirect();
+        $this->assertSame(2, Cv::where('user_id', $user->id)->count());
+        $this->assertTrue(Cv::where('title', 'CV A (bản sao)')->exists());
+    }
+
+    public function test_previews_have_sample_avatar_and_wide_grid(): void
+    {
+        $this->get('/templates')->assertOk()->assertSee('tplGrid', false)->assertSee('<svg', false)->assertSee('sheetModal', false);
+        $this->get('/')->assertOk()->assertSee('Nguyễn Minh Anh')->assertSee('Trần Quốc Bảo');
+        $this->get('/community')->assertOk()->assertSee('tpl-grid', false);
+    }
 }
