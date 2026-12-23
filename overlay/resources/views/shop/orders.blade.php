@@ -1,7 +1,7 @@
-@extends('layouts.app')
+@extends('layouts.workspace')
 @section('title', 'Đơn hàng')
 
-@section('content')
+@section('workspace')
 @if (session('status'))<div class="alert alert-success">{{ session('status') }}</div>@endif
 <h1 class="h3 fw-bold mb-4">Đơn hàng của tôi</h1>
 @forelse ($orders as $order)

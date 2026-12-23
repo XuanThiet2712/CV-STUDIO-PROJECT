@@ -1,8 +1,7 @@
-@extends('layouts.app')
+@extends('layouts.workspace')
 @section('title', 'Thiết kế của tôi - CV Studio')
-@section('wide', 'yes')
 
-@section('content')
+@section('workspace')
 <nav class="crumbs mb-3"><a href="{{ route('home') }}">Trang chủ</a> / Thiết kế của tôi</nav>
 <div class="page-head">
     <h1 class="page-title">Thiết kế CV tự do</h1>

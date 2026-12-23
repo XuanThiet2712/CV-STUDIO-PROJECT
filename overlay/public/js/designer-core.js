@@ -207,8 +207,95 @@
         return finish('#FFFFFF', els);
     }
 
+    /* ===== Nhập nội dung từ CV trong CV Builder thành thiết kế sửa được ===== */
+    const SECTION_TITLES = [['summary', 'MỤC TIÊU NGHỀ NGHIỆP'], ['experience', 'KINH NGHIỆM'], ['education', 'HỌC VẤN'], ['skills', 'KỸ NĂNG'], ['projects', 'DỰ ÁN'], ['certificates', 'CHỨNG CHỈ']];
+
+    function textHeight(text, size, lh, width) {
+        const perLine = Math.max(8, Math.floor(width / (size * 0.5)));
+        const lines = String(text).split('\n').reduce((n, p) => n + Math.max(1, Math.ceil(p.length / perLine)), 0);
+        return Math.ceil(lines * size * lh) + 4;
+    }
+
+    function buildFromCv(layout, d, accent, font, photo, size) {
+        const els = [], T = o => els.push(make('text', Object.assign({ font }, o))), R = o => els.push(make('rect', o));
+        const name = (d.name || 'Họ và tên').trim(), job = (d.job || '').trim();
+        const contactLines = [d.email, d.phone, d.address].filter(Boolean);
+        const flow = (keys, x, y0, w, head, body) => {
+            let y = y0;
+            SECTION_TITLES.filter(([k]) => keys.includes(k)).forEach(([k, title]) => {
+                const text = String(d[k] || '').trim();
+                if (!text) return;
+                T({ name: 'Tiêu đề ' + title.toLowerCase(), x, y, w, h: 20, text: title, size: 12.5, weight: 700, color: head, ls: 2 }); y += 24;
+                R({ name: 'Đường kẻ', x, y, w, h: 1.5, fill: head }); y += 10;
+                const h = textHeight(text, size, 1.55, w);
+                T({ name: title.charAt(0) + title.slice(1).toLowerCase(), x, y, w, h, text, size, lh: 1.55, color: body }); y += h + 18;
+            });
+            return y;
+        };
+        const all = SECTION_TITLES.map(([k]) => k);
+        let bottom = 0;
+        if (layout === 'sidebar') {
+            R({ name: 'Cột trái', x: 0, y: 0, w: 260, h: PH, fill: accent });
+            let y = 40;
+            if (photo) { els.push(make('image', { name: 'Ảnh đại diện', src: photo, x: 55, y, w: 150, h: 150, radius: 9999, stroke: '#FFFFFF', sw: 4 })); y += 175; }
+            const nh = textHeight(name, 24, 1.2, 212);
+            T({ name: 'Họ tên', x: 24, y, w: 212, h: nh, text: name, size: 24, weight: 800, align: 'center', color: '#FFFFFF', lh: 1.2 }); y += nh + 6;
+            if (job) { const jh = textHeight(job, 14, 1.4, 212); T({ name: 'Vị trí', x: 24, y, w: 212, h: jh, text: job, size: 14, align: 'center', color: '#F3F4F6', lh: 1.4 }); y += jh + 18; }
+            if (contactLines.length) { const ch = textHeight(contactLines.join('\n'), 11.5, 1.8, 212); T({ name: 'Liên hệ', x: 24, y, w: 212, h: ch, text: contactLines.join('\n'), size: 11.5, color: '#FFFFFF', lh: 1.8 }); y += ch + 22; }
+            const left = flow(['skills'], 24, y, 212, '#FFFFFF', '#F3F4F6');
+            const right = flow(all.filter(k => k !== 'skills'), 290, 48, 470, accent, '#374151');
+            bottom = Math.max(left, right);
+        } else if (layout === 'band') {
+            R({ name: 'Dải màu', x: 0, y: 0, w: PW, h: 170, fill: accent });
+            const tw = photo ? 560 : 700;
+            if (photo) els.push(make('image', { name: 'Ảnh đại diện', src: photo, x: 640, y: 20, w: 110, h: 130, radius: 12, stroke: '#FFFFFF', sw: 3 }));
+            const nh = textHeight(name, 32, 1.15, tw);
+            T({ name: 'Họ tên', x: 48, y: 34, w: tw, h: nh, text: name, size: 32, weight: 800, color: '#FFFFFF', lh: 1.15 });
+            let y = 34 + nh + 4;
+            if (job) { T({ name: 'Vị trí', x: 48, y, w: tw, h: 24, text: job, size: 16, color: '#F3F4F6' }); y += 30; }
+            if (contactLines.length) T({ name: 'Liên hệ', x: 48, y: Math.max(y, 112), w: tw, h: 22, text: contactLines.join('  ·  '), size: 12, color: '#FFFFFF' });
+            bottom = flow(all, 48, 200, 698, accent, '#374151');
+        } else {
+            const tw = photo ? 580 : 698;
+            if (photo) els.push(make('image', { name: 'Ảnh đại diện', src: photo, x: 650, y: 40, w: 100, h: 130, radius: 10 }));
+            const nh = textHeight(name, 34, 1.15, tw);
+            T({ name: 'Họ tên', x: 48, y: 44, w: tw, h: nh, text: name, size: 34, weight: 800, color: accent, lh: 1.15 });
+            let y = 44 + nh + 4;
+            if (job) { T({ name: 'Vị trí', x: 48, y, w: tw, h: 24, text: job, size: 16, color: '#4B5563' }); y += 30; }
+            if (contactLines.length) { T({ name: 'Liên hệ', x: 48, y, w: tw, h: 22, text: contactLines.join('  ·  '), size: 12, color: '#6B7280' }); y += 28; }
+            R({ name: 'Đường kẻ đầu trang', x: 48, y: Math.max(y + 6, photo ? 184 : 0), w: 698, h: 3, fill: accent });
+            bottom = flow(all, 48, Math.max(y + 28, photo ? 206 : 0), 698, accent, '#374151');
+        }
+        return { els, bottom };
+    }
+
+    // cv: {data, color, font}. layout: 'one' | 'band' | 'sidebar'. Trả về {doc, warnings}.
+    function fromCv(cv, opts) {
+        const d = (cv && cv.data) || {};
+        const layout = ['one', 'band', 'sidebar'].includes(opts && opts.layout) ? opts.layout : 'one';
+        const accent = COLOR.test(cv && cv.color) ? cv.color : '#4F46E5', font = FONTS.includes(cv && cv.font) ? cv.font : 'Inter';
+        const photo = typeof d.photo === 'string' && IMG.test(d.photo) && d.photo.length <= LIMITS.image ? d.photo : '';
+        const warnings = [];
+        let built = null;
+        for (const size of [12.5, 11.5, 10.5]) {
+            built = buildFromCv(layout, d, accent, font, photo, size);
+            if (built.bottom <= PH - 30) break;
+        }
+        if (built.bottom > PH - 30) warnings.push('Nội dung dài hơn một trang A4. Hãy rút gọn bớt hoặc kéo xuống để xem phần bị tràn.');
+        return { doc: normalize({ v: 1, page: { bg: '#FFFFFF' }, elements: built.els }), warnings };
+    }
+
+    // Dựng bản xem trước chỉ đọc vào một khung (dùng cho trang duyệt của Admin)
+    function renderInto(box, doc, width) {
+        const s = width / PW, page = box.ownerDocument.createElement('div');
+        box.style.cssText = `position:relative;overflow:hidden;width:${PW * s}px;height:${PH * s}px`;
+        page.style.cssText = `position:absolute;left:0;top:0;width:${PW}px;height:${PH}px;transform:scale(${s});transform-origin:0 0;background:${doc.page.bg}`;
+        page.innerHTML = doc.elements.map(e => `<div style="${esc(cssText(e))}">${inner(e)}</div>`).join('');
+        box.replaceChildren(page);
+    }
+
     const presets = { blank: presetBlank, dark: presetDark, pop: presetPop, mono: presetMono };
     const PRESET_NAMES = { blank: 'Trang trắng', dark: 'Cột tối và ảnh tròn', pop: 'Nhiều màu, khối hình', mono: 'Đen trắng hai cột' };
 
-    return { PW, PH, FONTS, LIMITS, esc, slug, make, cssText, inner, buildHTML, normalize, validate, nextId, presets, PRESET_NAMES };
+    return { PW, PH, FONTS, LIMITS, esc, slug, make, cssText, inner, buildHTML, normalize, validate, nextId, presets, PRESET_NAMES, fromCv, renderInto, textHeight };
 });

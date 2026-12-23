@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Cv;
 use App\Models\CvListing;
+use App\Models\Design;
 use App\Models\ListingOrder;
 use App\Models\SellerProfile;
+use App\Support\PresetFingerprint;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
@@ -98,6 +100,58 @@ class SellerController extends Controller
         ]);
 
         return redirect()->route('seller.index')->with('status', 'Đã gửi CV để duyệt. CV hiện công khai sau khi được duyệt.');
+    }
+
+    public function createDesignListing(Request $request)
+    {
+        $this->requireApproved($request);
+        $own = Design::where('user_id', $request->user()->id);
+
+        return view('seller.design-form', [
+            'designs' => (clone $own)->where('origin', 'scratch')->latest('updated_at')->get(),
+            'blocked' => (clone $own)->where('origin', '!=', 'scratch')->count(),
+        ]);
+    }
+
+    public function storeDesignListing(Request $request)
+    {
+        $this->requireApproved($request);
+        $userId = $request->user()->id;
+
+        $data = $request->validate([
+            'design_id' => ['required', Rule::exists('designs', 'id')->where('user_id', $userId)],
+            'title' => ['required', 'string', 'max:100'],
+            'description' => ['required', 'string', 'max:800'],
+            'price' => ['required', 'integer', 'min:10000', 'max:2000000'],
+            'confirm' => ['accepted'],
+        ], ['confirm.accepted' => 'Bạn cần xác nhận đây là thiết kế do chính bạn vẽ từ đầu.']);
+
+        $design = Design::where('user_id', $userId)->findOrFail($data['design_id']);
+        $fail = fn (string $message) => back()->withInput()->withErrors(['design_id' => $message]);
+
+        if ($design->origin !== 'scratch') {
+            return $fail('Chỉ bán được thiết kế tự vẽ từ trang trắng. Thiết kế này bắt đầu từ mẫu có sẵn, nhập từ CV hoặc đã mua nên không bán được.');
+        }
+
+        if (! $design->thumb) {
+            return $fail('Hãy mở thiết kế và bấm Lưu để tạo hình xem trước.');
+        }
+
+        if (count($design->doc['elements'] ?? []) < 5) {
+            return $fail('Thiết kế cần có ít nhất 5 phần tử.');
+        }
+
+        if (PresetFingerprint::matches($design->doc)) {
+            return $fail('Thiết kế dùng lại nội dung của mẫu có sẵn nên không bán được. Hãy thay bằng nội dung của bạn.');
+        }
+
+        CvListing::create([
+            'user_id' => $userId, 'kind' => 'design', 'title' => $data['title'], 'description' => $data['description'],
+            'price' => $data['price'], 'style' => 'classic', 'color' => '#4F46E5', 'font' => 'Inter', 'layout' => 'one',
+            'data' => [], 'design_doc' => $design->doc, 'thumb' => $design->thumb, 'status' => 'pending',
+        ]);
+
+        return redirect()->route('seller.index')->with('status', 'Đã gửi thiết kế để duyệt. Thiết kế hiện công khai sau khi được duyệt.');
     }
 
     public function destroyListing(Request $request, CvListing $listing)

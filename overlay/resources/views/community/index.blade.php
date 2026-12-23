@@ -24,9 +24,9 @@
 <div class="tpl-grid">
     @forelse ($listings as $listing)
         <a class="pick text-decoration-none" href="{{ route('community.show', $listing) }}">
-            @include('community.sheet', ['listing' => $listing])
+            @if ($listing->kind === 'design')<img class="design-thumb" src="{{ $listing->thumb }}" alt="Xem trước {{ $listing->title }}" loading="lazy">@else @include('community.sheet', ['listing' => $listing]) @endif
             <div class="fw-semibold mt-2">{{ $listing->title }}</div>
-            <div class="small text-secondary">Người bán: {{ $listing->user->name }}</div>
+            <div class="small text-secondary">@if ($listing->kind === 'design')Thiết kế tự do · @endif Người bán: {{ $listing->user->name }}</div>
             <div class="fw-semibold">{{ $listing->priceLabel() }}</div>
         </a>
     @empty

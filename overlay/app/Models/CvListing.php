@@ -15,8 +15,8 @@ class CvListing extends Model
         'certificates' => 'Chứng chỉ',
     ];
 
-    protected $fillable = ['user_id', 'template_id', 'title', 'description', 'price', 'style', 'color', 'font', 'layout', 'data', 'status', 'review_note'];
-    protected $casts = ['data' => 'array'];
+    protected $fillable = ['user_id', 'template_id', 'title', 'description', 'price', 'style', 'color', 'font', 'layout', 'data', 'status', 'review_note', 'kind', 'design_doc', 'thumb'];
+    protected $casts = ['data' => 'array', 'design_doc' => 'array'];
 
     public function user()
     {

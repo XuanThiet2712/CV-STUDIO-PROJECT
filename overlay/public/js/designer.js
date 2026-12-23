@@ -11,10 +11,13 @@
     let doc = C.normalize(cfg.doc || C.presets.blank());
     let selId = null, zoom = 1, hist = [JSON.stringify(doc)], hi = 0, dirty = false, saving = false;
     let designId = cfg.id || null, autosaveTimer = null, commitTimer = null, replacing = false;
+    let origin = cfg.origin || 'preset';
+    const state = { grid: false, snap: false };
 
     const cur = () => doc.elements.find(e => e.id === selId) || null;
     const node = id => X.page.querySelector(`[data-id="${id}"]`);
     const round = v => Math.round(v * 10) / 10;
+    const sn = v => (state.snap ? Math.round(v / 10) * 10 : round(v));
     const title = () => (X.title.value || '').trim() || 'Thiết kế chưa đặt tên';
     const TYPE_LABEL = { text: 'Chữ', rect: 'Hình chữ nhật', ellipse: 'Hình tròn', image: 'Ảnh' };
 
@@ -36,6 +39,7 @@
         renderBox();
     }
     function renderBox() {
+        syncRibbon();
         const e = cur();
         if (!e) { X.box.hidden = true; return; }
         X.box.hidden = false;
@@ -106,14 +110,14 @@
             const dx = (m.clientX - d.sx) / zoom, dy = (m.clientY - d.sy) / zoom;
             if (!d.moved && Math.hypot(dx, dy) < 2) return;
             d.moved = true;
-            if (mode === 'move') { e.x = round(d.o.x + dx); e.y = round(d.o.y + dy); }
+            if (mode === 'move') { e.x = sn(d.o.x + dx); e.y = sn(d.o.y + dy); }
             else {
                 let { x, y, w, h } = d.o;
                 if (handle.includes('e')) w = Math.max(8, d.o.w + dx);
                 if (handle.includes('s')) h = Math.max(8, d.o.h + dy);
                 if (handle.includes('w')) { w = Math.max(8, d.o.w - dx); x = d.o.x + d.o.w - w; }
                 if (handle.includes('n')) { h = Math.max(8, d.o.h - dy); y = d.o.y + d.o.h - h; }
-                Object.assign(e, { x: round(x), y: round(y), w: round(w), h: round(h) });
+                Object.assign(e, { x: sn(x), y: sn(y), w: sn(w), h: sn(h) });
             }
             refreshNode(e); syncGeometry();
         };
@@ -197,12 +201,17 @@
         } else return;
         refreshNode(e); commitSoon();
     });
-    X.props.addEventListener('click', ev => {
-        const b = ev.target.closest('[data-act]');
-        if (!b) return;
-        const a = b.dataset.act, i = doc.elements.findIndex(e => e.id === selId);
+    function alignToPage(e, a) {
+        if (a === 'pg-left') e.x = 0;
+        else if (a === 'pg-right') e.x = round(C.PW - e.w);
+        else if (a === 'pg-hcenter') e.x = round((C.PW - e.w) / 2);
+        else if (a === 'pg-top') e.y = 0;
+        else if (a === 'pg-bottom') e.y = round(C.PH - e.h);
+        else if (a === 'pg-vcenter') e.y = round((C.PH - e.h) / 2);
+    }
+    function act(a) {
+        const arr = doc.elements, i = arr.findIndex(e => e.id === selId);
         if (i < 0) return;
-        const arr = doc.elements;
         if (a === 'del') { arr.splice(i, 1); selId = null; }
         else if (a === 'dup') {
             if (arr.length >= C.LIMITS.elements) return status('Đã đạt số phần tử tối đa', true);
@@ -211,9 +220,12 @@
         else if (a === 'back') arr.unshift(arr.splice(i, 1)[0]);
         else if (a === 'up' && i < arr.length - 1) [arr[i], arr[i + 1]] = [arr[i + 1], arr[i]];
         else if (a === 'down' && i > 0) [arr[i], arr[i - 1]] = [arr[i - 1], arr[i]];
-        else if (a === 'replace') { replacing = true; X.file.click(); return; }
+        else if (a === 'replace') { if (arr[i].type !== 'image') return; replacing = true; X.file.click(); return; }
+        else if (a.startsWith('pg-')) alignToPage(arr[i], a);
+        else return;
         render(); renderPanel(); snapshot();
-    });
+    }
+    document.addEventListener('click', ev => { const b = ev.target.closest('[data-act]'); if (b && !b.disabled) act(b.dataset.act); });
 
     function renderLayers() {
         X.layers.innerHTML = doc.elements.slice().reverse().map(e =>
@@ -299,6 +311,7 @@
         if (!C.presets[key]) return;
         if (ask && doc.elements.length && !confirm('Thay toàn bộ thiết kế hiện tại bằng mẫu này?')) return;
         try { doc = await resolveAvatars(C.presets[key]()); } catch (err) { return status('Không tải được mẫu', true); }
+        if (key !== 'blank') taint('preset');
         selId = null; render(); renderPanel(); snapshot();
     }
     $('#preset').addEventListener('change', async ev => { const k = ev.target.value; ev.target.value = ''; if (k) await applyPreset(k, true); });
@@ -367,7 +380,7 @@
             const res = await fetch(designId ? `${cfg.base}/${designId}` : cfg.base, {
                 method: designId ? 'PUT' : 'POST',
                 headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': cfg.csrf },
-                body: JSON.stringify({ title: title(), doc, thumb }),
+                body: JSON.stringify({ title: title(), doc, thumb, origin: origin === 'purchased' ? undefined : origin }),
             });
             const data = await res.json().catch(() => ({}));
             if (!res.ok) throw new Error(data.message || ('Lỗi ' + res.status));
@@ -417,9 +430,115 @@
         }
     });
 
+    /* ---------- Nguồn gốc thiết kế (chỉ thiết kế tự vẽ từ trang trắng mới bán được) ---------- */
+    const ORIGIN_TEXT = { scratch: ['Tự thiết kế, có thể bán', 'ok'], preset: ['Từ mẫu có sẵn, không bán được', 'wait'], import: ['Nhập từ CV, không bán được', 'wait'], purchased: ['Đã mua, không bán lại được', 'wait'] };
+    function showOrigin() {
+        const b = $('#originBadge'), t = ORIGIN_TEXT[origin] || ORIGIN_TEXT.preset;
+        if (b) { b.textContent = t[0]; b.className = 'chip ' + t[1]; }
+    }
+    function taint(kind) { if (origin === 'scratch') { origin = kind; showOrigin(); } }
+
+    /* ---------- Thanh công cụ kiểu Word ---------- */
+    const stateOf = (k, e) => ({ bold: e.weight >= 700, italic: !!e.italic, upper: !!e.upper, 'align-left': e.align === 'left', 'align-center': e.align === 'center', 'align-right': e.align === 'right', round: e.type === 'ellipse' || e.radius >= 9999 })[k];
+    function syncRibbon() {
+        const e = cur(), isTxt = !!e && e.type === 'text';
+        document.querySelectorAll('[data-needs]').forEach(n => {
+            const need = n.dataset.needs;
+            n.disabled = !e || (need === 'text' && !isTxt) || (need === 'image' && e.type !== 'image');
+        });
+        const val = (id, v) => { const n = $(id); if (n && n !== document.activeElement && v !== undefined) n.value = v; };
+        if (e) {
+            val('#rbFont', isTxt ? e.font : undefined); val('#rbSize', isTxt ? e.size : undefined); val('#rbColor', isTxt ? e.color : undefined);
+            val('#rbFill', e.fill !== 'none' ? e.fill : '#ffffff'); val('#rbStroke', e.stroke !== 'none' ? e.stroke : '#111827'); val('#rbOpacity', e.opacity);
+        }
+        document.querySelectorAll('[data-state]').forEach(n => n.classList.toggle('on', !!e && !!stateOf(n.dataset.state, e)));
+        document.querySelectorAll('[data-cmd="grid"]').forEach(n => n.classList.toggle('on', state.grid));
+        document.querySelectorAll('[data-cmd="snap"]').forEach(n => n.classList.toggle('on', state.snap));
+    }
+    const quick = obj => { const e = cur(); if (!e) return; Object.assign(e, obj); refreshNode(e); commitSoon(); };
+    document.addEventListener('click', ev => {
+        const b = ev.target.closest('[data-cmd]');
+        if (!b || b.disabled) return;
+        const c = b.dataset.cmd, e = cur();
+        if (c === 'grid') { state.grid = !state.grid; X.page.classList.toggle('show-grid', state.grid); return syncRibbon(); }
+        if (c === 'snap') { state.snap = !state.snap; return syncRibbon(); }
+        if (!e) return;
+        const map = { bold: { weight: e.weight >= 700 ? 400 : 700 }, italic: { italic: !e.italic }, upper: { upper: !e.upper }, 'align-left': { align: 'left' }, 'align-center': { align: 'center' }, 'align-right': { align: 'right' }, round: { radius: e.radius >= 9999 ? 0 : 9999 }, fillnone: { fill: 'none' } };
+        if (map[c]) { quick(map[c]); renderPanel(); }
+    });
+    const onInput = (id, fn) => { const n = $(id); if (n) n.addEventListener('input', ev => { if (cur()) { fn(ev.target.value); renderPanel(); } }); };
+    onInput('#rbFont', v => quick({ font: v }));
+    onInput('#rbSize', v => { const n = parseFloat(v); if (n >= 6 && n <= 600) quick({ size: n }); });
+    onInput('#rbColor', v => quick({ color: v }));
+    onInput('#rbFill', v => quick({ fill: v }));
+    onInput('#rbStroke', v => quick({ stroke: v, sw: Math.max(cur().sw, 1) }));
+    onInput('#rbOpacity', v => quick({ opacity: parseFloat(v) }));
+    document.querySelectorAll('.rtab').forEach(t => t.addEventListener('click', () => {
+        document.querySelectorAll('.rtab').forEach(x => x.classList.toggle('on', x === t));
+        document.querySelectorAll('.rpanel').forEach(p => { p.hidden = p.dataset.panel !== t.dataset.tab; });
+    }));
+
+    /* ---------- Trợ lý AI và nhập từ CV ---------- */
+    const dlgAi = $('#aiDialog'), dlgImport = $('#importDialog');
+    let aiTarget = null;
+    const jsonHeaders = () => ({ 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': cfg.csrf });
+
+    async function runAi(mode) {
+        let e = cur(), text = e && e.type === 'text' ? (e.text || '') : '';
+        if (mode === 'summary' && !text.trim()) {
+            text = (window.prompt('Bạn ứng tuyển vị trí nào, có kinh nghiệm và điểm mạnh gì?') || '').trim();
+            if (!text) return;
+            e = null;
+        } else if (!text.trim()) return status('Hãy chọn một khối chữ có nội dung trước khi dùng trợ lý AI', true);
+        aiTarget = e ? e.id : null;
+        $('#aiNote').textContent = 'Đang nhờ trợ lý AI...'; $('#aiResult').value = ''; $('#aiApply').disabled = true; dlgAi.hidden = false;
+        try {
+            const res = await fetch(cfg.aiUrl, { method: 'POST', headers: jsonHeaders(), body: JSON.stringify({ mode, text }) });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.message || ('Lỗi ' + res.status));
+            $('#aiResult').value = data.result;
+            $('#aiNote').textContent = 'Xem kết quả, sửa nếu cần rồi bấm Áp dụng. Kết quả của AI chỉ để tham khảo.';
+            $('#aiApply').disabled = false;
+        } catch (err) { $('#aiNote').textContent = 'Không làm được: ' + err.message; }
+    }
+    document.querySelectorAll('[data-ai]').forEach(b => b.addEventListener('click', () => runAi(b.dataset.ai)));
+    $('#aiCancel').addEventListener('click', () => { dlgAi.hidden = true; });
+    $('#aiApply').addEventListener('click', () => {
+        const text = $('#aiResult').value.trim().slice(0, C.LIMITS.text);
+        if (!text) return;
+        const t = aiTarget && doc.elements.find(e => e.id === aiTarget);
+        if (t) { t.text = text; refreshNode(t); renderPanel(); snapshot(); }
+        else add('text', { name: 'Mục tiêu nghề nghiệp', w: 460, h: 120, size: 14, text });
+        dlgAi.hidden = true;
+    });
+
+    const layoutFor = style => (style === 'sidebar' ? 'sidebar' : (style === 'modern' || style === 'bold') ? 'band' : 'one');
+    $('#importCvSelect').addEventListener('change', ev => { const o = ev.target.selectedOptions[0]; if (o) $('#importLayout').value = layoutFor(o.dataset.style); });
+    $('#importCv').addEventListener('click', () => {
+        if (!cfg.cvs || !cfg.cvs.length) return status('Bạn chưa có CV nào trong CV Builder để nhập', true);
+        $('#importCvSelect').innerHTML = cfg.cvs.map(c => `<option value="${+c.id}" data-style="${C.esc(c.style)}">${C.esc(c.title)}</option>`).join('');
+        $('#importLayout').value = layoutFor(cfg.cvs[0].style);
+        dlgImport.hidden = false;
+    });
+    $('#importCancel').addEventListener('click', () => { dlgImport.hidden = true; });
+    $('#importGo').addEventListener('click', async () => {
+        const id = $('#importCvSelect').value, layout = $('#importLayout').value;
+        if (doc.elements.length && !confirm('Thay toàn bộ thiết kế hiện tại bằng nội dung từ CV này?')) return;
+        try {
+            const res = await fetch(`${cfg.importBase}/${id}`, { headers: { Accept: 'application/json' } });
+            if (!res.ok) throw new Error('Lỗi ' + res.status);
+            const { doc: next, warnings } = C.fromCv(await res.json(), { layout });
+            doc = next; selId = null; taint('import');
+            render(); renderPanel(); snapshot(); dlgImport.hidden = true;
+            status(warnings[0] || 'Đã nhập nội dung từ CV. Giờ bạn kéo thả, đổi màu cho đẹp theo ý mình.', warnings.length > 0);
+        } catch (err) { status('Không nhập được CV: ' + err.message, true); }
+    });
+    addEventListener('keydown', ev => { if (ev.key === 'Escape') { dlgAi.hidden = true; dlgImport.hidden = true; } });
+
     /* ---------- Khởi động ---------- */
+    showOrigin();
     render(); renderPanel(); fit(); syncUndo();
     status(designId ? 'Đã lưu' : 'Chưa lưu');
     if (!cfg.doc && cfg.preset) applyPreset(cfg.preset, false);
-    window.__designer = { get doc() { return doc; }, select, add, save, undo, redo, thumbnail };
+    window.__designer = { get doc() { return doc; }, get origin() { return origin; }, select, add, save, undo, redo, thumbnail, runAi };
 })();

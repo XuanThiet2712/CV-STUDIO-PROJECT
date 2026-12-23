@@ -1,7 +1,7 @@
-@extends('layouts.app')
+@extends('layouts.workspace')
 @section('title', 'Trang cá nhân - CV Studio')
 
-@section('content')
+@section('workspace')
 <h1 class="fw-bold mb-1">Xin chào, {{ auth()->user()->name }}</h1>
 <p class="text-secondary mb-5">Tham gia từ {{ auth()->user()->created_at->format('d/m/Y') }}</p>
 

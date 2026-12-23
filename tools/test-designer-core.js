@@ -53,4 +53,40 @@ ok('validate giới hạn số phần tử', () => {
     assert.ok(C.validate(d).some(m => m.includes('Tối đa')));
 });
 ok('slug tạo tên file không dấu', () => assert.strictEqual(C.slug('Thiết kế CV của Đức!'), 'thiet-ke-cv-cua-duc'));
+const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+const cvSample = (extra) => ({ color: '#0F766E', font: 'Georgia', data: Object.assign({ name: 'Nguyen Van A', job: 'Lap trinh vien', email: 'a@x.com', phone: '0900', address: 'HCM',
+    summary: 'Muc tieu '.repeat(20), experience: 'Cong ty A\nLam viec 3 nam\n'.repeat(6), education: 'Dai hoc B', skills: 'PHP, Laravel', projects: 'Du an C', certificates: 'IELTS' }, extra) });
+ok('fromCv tạo thiết kế hợp lệ ở cả ba bố cục, có và không có ảnh', () => {
+    for (const layout of ['one', 'band', 'sidebar']) for (const photo of ['', png]) {
+        const { doc, warnings } = C.fromCv(cvSample({ photo }), { layout });
+        assert.deepStrictEqual(C.validate(doc), [], layout + (photo ? ' có ảnh' : ''));
+        assert.strictEqual(warnings.length, 0, layout);
+        assert.ok(doc.elements.some(e => e.type === 'text' && e.text === 'Nguyen Van A'));
+        assert.ok(doc.elements.every(e => e.y + (e.type === 'rect' && e.h > 1000 ? 0 : 0) >= 0));
+        assert.strictEqual(doc.elements.some(e => e.type === 'image'), !!photo);
+    }
+});
+ok('fromCv dùng màu và phông của CV, bỏ qua dữ liệu không hợp lệ', () => {
+    const { doc } = C.fromCv({ color: 'red', font: 'Comic Sans', data: { name: 'B', photo: 'javascript:alert(1)' } }, { layout: 'one' });
+    assert.ok(doc.elements.every(e => e.type !== 'image'));
+    assert.ok(doc.elements.filter(e => e.type === 'text').every(e => C.FONTS.includes(e.font)));
+    assert.deepStrictEqual(C.validate(doc), []);
+    const ok2 = C.fromCv(cvSample(), { layout: 'one' }).doc;
+    assert.ok(ok2.elements.some(e => e.type === 'text' && e.color === '#0F766E' && e.font === 'Georgia'));
+});
+ok('fromCv cảnh báo khi nội dung dài hơn một trang và vẫn hợp lệ', () => {
+    const long = 'Dong rat dai '.repeat(120) + '\n';
+    const { doc, warnings } = C.fromCv(cvSample({ experience: long.repeat(2), projects: long, summary: long }), { layout: 'one' });
+    assert.ok(warnings.length === 1);
+    assert.ok(doc.elements.length <= 80);
+});
+ok('fromCv không phát sinh HTML nguy hiểm khi xuất', () => {
+    const { doc } = C.fromCv(cvSample({ name: '<img src=x onerror=alert(1)>' }), { layout: 'one' });
+    const html = C.buildHTML(doc, 't');
+    assert.ok(!html.includes('<img src=x'));
+});
+ok('danh sách văn bản mẫu cho máy chủ luôn khớp với các mẫu khởi đầu', () => {
+    const ex = require('./export-preset-texts.js');
+    assert.deepStrictEqual(JSON.parse(require('fs').readFileSync(ex.file, 'utf8')), ex.list());
+});
 console.log(`\n${n} bài kiểm tra đạt`);

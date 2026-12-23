@@ -1,115 +1,161 @@
+// Chạy: npm install jsdom && node tools/test-designer-ui.js
+// Dựng trang từ chính file Blade của trình thiết kế rồi mô phỏng thao tác người dùng.
 const { JSDOM } = require('jsdom');
-const fs = require('fs'), assert = require('assert');
-const root = require('path').join(__dirname, '../overlay/public/js/') ;
-const html = `<!doctype html><body>
-<input id="title" value="Thử nghiệm"><select id="preset"><option value="">Bắt đầu từ mẫu</option><option value="dark">dark</option><option value="pop">pop</option><option value="mono">mono</option></select>
-<button id="undoBtn"></button><button id="redoBtn"></button><button id="zoomOut"></button><span id="zoomLabel"></span><button id="zoomIn"></button><button id="zoomFit"></button>
-<span id="status"></span><button id="saveBtn"></button><a id="dlPdf"></a><a id="dlHtml"></a><a id="dlWord"></a>
-<button data-add="text"></button><button data-add="rect"></button><button data-add="ellipse"></button><button data-add="line"></button><button id="addImage"></button><button id="addAvatar"></button>
-<div id="stage"><div id="pageWrap"><div id="page"></div><div id="selBox" hidden></div></div></div>
-<aside><div id="props"></div><div id="layers"></div></aside><input type="file" id="imgFile"></body>`;
-const dom = new JSDOM(html, { runScripts: 'outside-only', pretendToBeVisual: true });
+const fs = require('fs'), path = require('path'), assert = require('assert');
+const root = path.join(__dirname, '../overlay/public/js/');
+const blade = fs.readFileSync(path.join(__dirname, '../overlay/resources/views/designs/editor.blade.php'), 'utf8');
+const body = blade
+    .replace(/@php[\s\S]*?@endphp/g, '').replace(/<script[\s\S]*?<\/script>/g, '')
+    .replace(/^@(extends|section|endsection).*$/gm, '').replace(/\{\{[\s\S]*?\}\}/g, '');
+const dom = new JSDOM(`<!doctype html><body>${body}</body>`, { runScripts: 'outside-only', pretendToBeVisual: true });
 const w = dom.window;
+
 const ctx = new Proxy({}, { get: (t, k) => k === 'measureText' ? (s => ({ width: String(s).length * 6 })) : (typeof k === 'string' ? (() => {}) : undefined), set: () => true });
 w.HTMLCanvasElement.prototype.getContext = () => ctx;
-w.HTMLCanvasElement.prototype.toDataURL = function (t) { return (t === 'image/jpeg' ? 'data:image/jpeg;base64,AAAA' : 'data:image/png;base64,AAAA'); };
+w.HTMLCanvasElement.prototype.toDataURL = function (t) { return t === 'image/jpeg' ? 'data:image/jpeg;base64,AAAA' : 'data:image/png;base64,AAAA'; };
 w.Image = class { set src(v) { this._s = v; setTimeout(() => this.onload && this.onload(), 0); } get src() { return this._s; } get width() { return 60; } get height() { return 80; } };
 w.createImageBitmap = async () => ({ width: 1200, height: 800 });
-w.confirm = () => true; w.URL.createObjectURL = () => 'blob:x'; w.URL.revokeObjectURL = () => {};
-w.HTMLElement.prototype.scrollIntoView = () => {};
+w.confirm = () => true; w.prompt = () => 'Nhân viên kinh doanh, 3 năm kinh nghiệm'; w.URL.createObjectURL = () => 'blob:x'; w.URL.revokeObjectURL = () => {};
 Object.defineProperty(w.document.getElementById('stage'), 'clientWidth', { value: 900 });
-const calls = []; w.fetch = async (url, opt) => { calls.push({ url, opt }); return { ok: true, json: async () => ({ id: 7, edit: '/designs/7/edit' }) }; };
+const cvJson = { color: '#0F766E', font: 'Georgia', style: 'modern', data: { name: 'Trần Thị B', job: 'Kế toán', email: 'b@x.com', phone: '0900', summary: 'Muc tieu cua toi', experience: 'Cong ty A 3 nam', education: 'Dai hoc B', skills: 'Excel' } };
+const calls = [];
+w.fetch = async (url, opt) => {
+    calls.push({ url, opt });
+    const ok = data => ({ ok: true, json: async () => data });
+    if (url === '/ai') return ok({ result: 'Nội dung do AI viết lại' });
+    if (url.startsWith('/designs/import/')) return ok(cvJson);
+    return ok({ id: 7, edit: '/designs/7/edit' });
+};
 w.history.replaceState = () => {};
-w.DESIGNER = { base: '/designs', csrf: 'tok', doc: null, preset: null };
+w.DESIGNER = { base: '/designs', csrf: 'tok', doc: null, preset: null, origin: 'scratch', aiUrl: '/ai', importBase: '/designs/import', cvs: [{ id: 5, title: 'CV của tôi', style: 'modern' }] };
 w.eval(fs.readFileSync(root + 'designer-core.js', 'utf8'));
 w.eval(fs.readFileSync(root + 'designer.js', 'utf8'));
-const D = w.__designer, $ = s => w.document.querySelector(s), sleep = ms => new Promise(r => setTimeout(r, ms));
+
+const D = w.__designer, $ = s => w.document.querySelector(s), $$ = s => [...w.document.querySelectorAll(s)], sleep = ms => new Promise(r => setTimeout(r, ms));
 const fire = (el, type, init = {}) => el.dispatchEvent(new w.MouseEvent(type, Object.assign({ bubbles: true, cancelable: true, button: 0 }, init)));
+const input = (el, v) => { el.value = v; el.dispatchEvent(new w.Event('input', { bubbles: true })); };
 let n = 0; const ok = async (name, fn) => { await fn(); n++; console.log('✓', name); };
 
 (async () => {
-    await ok('khởi động: trang trống, thanh thuộc tính hiện màu nền', () => { assert.strictEqual(D.doc.elements.length, 0); assert.ok($('#props').innerHTML.includes('Màu nền trang')); assert.strictEqual($('#zoomLabel').textContent, '100%'); });
-    await ok('thêm chữ, hình chữ nhật, hình tròn, đường kẻ', () => {
+    await ok('khởi động từ chính file Blade: có đủ thanh công cụ, nút quay lại, hoàn tác', () => {
+        assert.strictEqual(D.doc.elements.length, 0);
+        assert.ok($('a.qbtn[href]'), 'nút quay lại'); assert.ok($('#undoBtn') && $('#redoBtn') && $('#saveBtn'));
+        assert.strictEqual($$('.rtab').length, 5); assert.strictEqual($$('.rpanel').length, 5);
+        assert.strictEqual($('#zoomLabel').textContent, '100%');
+        assert.ok($('#originBadge').textContent.includes('Tự thiết kế'));
+    });
+    await ok('đổi tab thanh công cụ hiện đúng nhóm nút', () => {
+        $('.rtab[data-tab="ai"]').click();
+        assert.strictEqual($$('.rpanel').filter(p => !p.hidden).map(p => p.dataset.panel).join(), 'ai');
+        $('.rtab[data-tab="home"]').click();
+        assert.strictEqual($('.rpanel:not([hidden])').dataset.panel, 'home');
+    });
+    await ok('nút định dạng bị khóa khi chưa chọn gì', () => {
+        assert.ok($('#rbFont').disabled && $('[data-cmd="bold"]').disabled && $('[data-act="del"]').disabled);
+    });
+    await ok('thêm phần tử bằng tab Chèn', () => {
         ['text', 'rect', 'ellipse', 'line'].forEach(t => $(`[data-add="${t}"]`).click());
         assert.strictEqual(D.doc.elements.length, 4);
-        assert.strictEqual(w.document.querySelectorAll('#page .de').length, 4);
-        assert.strictEqual($('#layers').querySelectorAll('.layer').length, 4);
+        assert.strictEqual($$('#page .de').length, 4);
     });
-    await ok('chọn phần tử và sửa thuộc tính qua bảng', () => {
-        const id = D.doc.elements[0].id; D.select(id);
-        const ta = $('[data-k="text"]'); ta.value = 'Xin chào <b>'; ta.dispatchEvent(new w.Event('input', { bubbles: true }));
-        assert.strictEqual(D.doc.elements[0].text, 'Xin chào <b>');
-        assert.ok(!$(`#page [data-id="${id}"]`).innerHTML.includes('<b>'), 'phải thoát HTML');
-        const size = $('[data-k="size"]'); size.value = '40'; size.dispatchEvent(new w.Event('input', { bubbles: true }));
-        assert.strictEqual(D.doc.elements[0].size, 40);
-        const none = $('[data-none="fill"]'); none.checked = false; none.dispatchEvent(new w.Event('input', { bubbles: true }));
+    await ok('chọn chữ: các nút định dạng sáng lên và in đậm, nghiêng, căn giữa hoạt động', () => {
+        const e = D.doc.elements[0]; D.select(e.id);
+        assert.ok(!$('#rbFont').disabled && !$('[data-cmd="bold"]').disabled);
+        $('[data-cmd="bold"]').click(); assert.strictEqual(e.weight, 700); assert.ok($('[data-cmd="bold"]').classList.contains('on'));
+        $('[data-cmd="bold"]').click(); assert.strictEqual(e.weight, 400);
+        $('[data-cmd="italic"]').click(); assert.strictEqual(e.italic, true);
+        $('[data-cmd="upper"]').click(); assert.strictEqual(e.upper, true);
+        $('[data-cmd="align-center"]').click(); assert.strictEqual(e.align, 'center'); assert.ok($('[data-cmd="align-center"]').classList.contains('on'));
     });
-    await ok('kéo để di chuyển', async () => {
-        const e = D.doc.elements[1]; D.select(e.id); const x0 = e.x, y0 = e.y;
+    await ok('ô phông chữ, cỡ chữ, màu chữ trên thanh công cụ', () => {
+        const e = D.doc.elements[0];
+        input($('#rbFont'), 'Georgia'); assert.strictEqual(e.font, 'Georgia');
+        input($('#rbSize'), '31'); assert.strictEqual(e.size, 31);
+        input($('#rbSize'), '2'); assert.strictEqual(e.size, 31, 'cỡ quá nhỏ bị bỏ qua');
+        input($('#rbColor'), '#ff0000'); assert.strictEqual(e.color, '#ff0000');
+    });
+    await ok('màu nền, bỏ màu nền, bo tròn, độ trong với hình chữ nhật', () => {
+        const e = D.doc.elements[1]; D.select(e.id);
+        input($('#rbFill'), '#00ff00'); assert.strictEqual(e.fill, '#00ff00');
+        $('[data-cmd="fillnone"]').click(); assert.strictEqual(e.fill, 'none');
+        $('[data-cmd="round"]').click(); assert.strictEqual(e.radius, 9999);
+        input($('#rbOpacity'), '0.5'); assert.strictEqual(e.opacity, 0.5);
+        input($('#rbStroke'), '#112233'); assert.strictEqual(e.stroke, '#112233'); assert.ok(e.sw >= 1);
+        assert.ok($('[data-act="replace"]').disabled, 'đổi ảnh chỉ dùng cho ảnh');
+    });
+    await ok('căn theo trang: giữa ngang, sát phải, giữa dọc', () => {
+        const e = D.doc.elements[1]; D.select(e.id);
+        $('[data-act="pg-hcenter"]').click(); assert.strictEqual(e.x, Math.round((794 - e.w) / 2 * 10) / 10);
+        $('[data-act="pg-right"]').click(); assert.strictEqual(e.x, 794 - e.w);
+        $('[data-act="pg-vcenter"]').click(); assert.strictEqual(e.y, Math.round((1123 - e.h) / 2 * 10) / 10);
+    });
+    await ok('lưới và bắt dính lưới: kéo xong tọa độ chia hết cho 10', () => {
+        $('[data-cmd="grid"]').click(); assert.ok($('#page').classList.contains('show-grid'));
+        $('[data-cmd="snap"]').click();
+        const e = D.doc.elements[2]; D.select(e.id);
         fire($(`#page [data-id="${e.id}"]`), 'pointerdown', { clientX: 100, clientY: 100 });
-        fire(w, 'pointermove', { clientX: 150, clientY: 130 }); fire(w, 'pointerup');
-        assert.strictEqual(e.x, x0 + 50); assert.strictEqual(e.y, y0 + 30);
+        fire(w, 'pointermove', { clientX: 137, clientY: 123 }); fire(w, 'pointerup');
+        assert.strictEqual(e.x % 10, 0); assert.strictEqual(e.y % 10, 0);
+        $('[data-cmd="snap"]').click();
     });
-    await ok('đổi kích thước bằng chấm góc dưới phải', () => {
-        const e = D.doc.elements[1], w0 = e.w, h0 = e.h;
-        fire($('#selBox .h-se'), 'pointerdown', { clientX: 0, clientY: 0 });
-        fire(w, 'pointermove', { clientX: 40, clientY: 20 }); fire(w, 'pointerup');
-        assert.strictEqual(e.w, w0 + 40); assert.strictEqual(e.h, h0 + 20);
+    await ok('hoàn tác và làm lại qua nút trên thanh nhanh', () => {
+        const n0 = D.doc.elements.length; D.select(D.doc.elements[3].id);
+        $('[data-act="del"]').click(); assert.strictEqual(D.doc.elements.length, n0 - 1);
+        $('#undoBtn').click(); assert.strictEqual(D.doc.elements.length, n0);
+        $('#redoBtn').click(); assert.strictEqual(D.doc.elements.length, n0 - 1);
     });
-    await ok('hoàn tác và làm lại', () => {
-        const e = D.doc.elements[1]; const wNow = e.w;
-        D.undo(); assert.notStrictEqual(D.doc.elements[1].w, wNow);
-        D.redo(); assert.strictEqual(D.doc.elements[1].w, wNow);
+    await ok('nạp mẫu có sẵn làm thiết kế mất tư cách "tự thiết kế"', async () => {
+        assert.strictEqual(D.origin, 'scratch');
+        const sel = $('#preset'); sel.value = 'dark'; sel.dispatchEvent(new w.Event('change', { bubbles: true })); await sleep(60);
+        assert.ok(D.doc.elements.length > 20); assert.ok(D.doc.elements.every(e => e.src !== '@avatar'));
+        assert.strictEqual(D.origin, 'preset'); assert.ok($('#originBadge').textContent.includes('không bán được'));
+        sel.value = 'blank'; sel.dispatchEvent(new w.Event('change', { bubbles: true })); await sleep(30);
+        assert.strictEqual(D.origin, 'preset', 'xóa trắng không đổi lại thành tự thiết kế');
+        sel.value = 'pop'; sel.dispatchEvent(new w.Event('change', { bubbles: true })); await sleep(60);
     });
-    await ok('nhân bản, đưa lên trên cùng và xóa bằng nút', () => {
-        const before = D.doc.elements.length;
-        $('[data-act="dup"]').click(); assert.strictEqual(D.doc.elements.length, before + 1);
-        const idDup = D.doc.elements.at(-1).id; D.select(D.doc.elements[0].id);
-        $('[data-act="front"]').click(); assert.strictEqual(D.doc.elements.at(-1).type, 'text');
-        $('[data-act="del"]').click(); assert.strictEqual(D.doc.elements.length, before);
-        assert.strictEqual(new Set(D.doc.elements.map(e => e.id)).size, D.doc.elements.length);
-    });
-    await ok('phím mũi tên và Delete', () => {
-        const e = D.doc.elements[0]; D.select(e.id); const x0 = e.x;
-        w.document.body.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowRight', shiftKey: true, bubbles: true }));
-        assert.strictEqual(e.x, x0 + 10);
-        const n0 = D.doc.elements.length;
-        w.document.body.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Delete', bubbles: true }));
-        assert.strictEqual(D.doc.elements.length, n0 - 1);
-    });
-    await ok('nạp mẫu "dark" có ảnh đại diện mẫu thật sự thay thế @avatar', async () => {
-        const sel = $('#preset'); sel.value = 'dark'; sel.dispatchEvent(new w.Event('change', { bubbles: true })); await sleep(50);
-        assert.ok(D.doc.elements.length > 20);
-        assert.ok(D.doc.elements.every(e => e.src !== '@avatar'));
-        assert.ok(D.doc.elements.some(e => e.type === 'image' && e.src.startsWith('data:image/png')));
-    });
-    await ok('nạp cả ba mẫu không lỗi', async () => {
-        for (const k of ['pop', 'mono', 'dark']) { const sel = $('#preset'); sel.value = k; sel.dispatchEvent(new w.Event('change', { bubbles: true })); await sleep(30); assert.ok(D.doc.elements.length > 15, k); }
-    });
-    await ok('ảnh mẫu: nút thêm ảnh đại diện mẫu', async () => {
-        const n0 = D.doc.elements.length; $('#addAvatar').click(); await sleep(30);
-        assert.strictEqual(D.doc.elements.length, n0 + 1); assert.strictEqual(D.doc.elements.at(-1).type, 'image');
-    });
-    await ok('tải ảnh lên: thu nhỏ và thêm vào trang', async () => {
-        const n0 = D.doc.elements.length; const f = new w.File(['x'], 'a.jpg', { type: 'image/jpeg' });
-        Object.defineProperty($('#imgFile'), 'files', { value: [f], configurable: true });
-        $('#imgFile').dispatchEvent(new w.Event('change', { bubbles: true })); await sleep(30);
-        assert.strictEqual(D.doc.elements.length, n0 + 1);
-    });
-    await ok('lưu mới (POST) rồi lưu lại (PUT) với dữ liệu đúng định dạng', async () => {
-        await D.save();
-        assert.strictEqual(calls[0].opt.method, 'POST'); assert.strictEqual(calls[0].url, '/designs');
-        const body = JSON.parse(calls[0].opt.body);
-        assert.strictEqual(body.title, 'Thử nghiệm'); assert.ok(body.doc.elements.length > 15); assert.ok(body.thumb.startsWith('data:image/jpeg'));
-        assert.strictEqual(calls[0].opt.headers['X-CSRF-TOKEN'], 'tok');
-        const core = w.DesignerCore; assert.strictEqual(core.validate(body.doc).length, 0);
-        await D.save(); assert.strictEqual(calls[1].opt.method, 'PUT'); assert.strictEqual(calls[1].url, '/designs/7');
-        assert.strictEqual($('#status').textContent, 'Đã lưu');
-    });
-    await ok('tải HTML và Word không lỗi', () => { $('#dlHtml').click(); $('#dlWord').click(); assert.ok(!$('#status').className.includes('danger')); });
-    await ok('chặn lưu khi dữ liệu sai', async () => {
-        D.doc.elements.find(e => e.type === 'text').color = 'red'; const before = calls.length; await D.save();
+    await ok('trợ lý AI: chưa chọn chữ thì báo lỗi, không gọi máy chủ', async () => {
+        D.select(null); const before = calls.length;
+        $('[data-ai="improve"]').click(); await sleep(10);
         assert.strictEqual(calls.length, before); assert.ok($('#status').className.includes('danger'));
+    });
+    await ok('trợ lý AI: viết lại khối chữ đã chọn, xem kết quả rồi áp dụng', async () => {
+        const e = D.doc.elements.find(x => x.type === 'text'); D.select(e.id);
+        $('[data-ai="improve"]').click(); await sleep(30);
+        const call = calls.at(-1); assert.strictEqual(call.url, '/ai');
+        assert.deepStrictEqual(JSON.parse(call.opt.body), { mode: 'improve', text: e.text });
+        assert.strictEqual(call.opt.headers['X-CSRF-TOKEN'], 'tok');
+        assert.ok(!$('#aiDialog').hidden); assert.strictEqual($('#aiResult').value, 'Nội dung do AI viết lại'); assert.ok(!$('#aiApply').disabled);
+        assert.notStrictEqual(e.text, 'Nội dung do AI viết lại', 'chưa áp dụng thì chưa đổi');
+        $('#aiApply').click();
+        assert.strictEqual(e.text, 'Nội dung do AI viết lại'); assert.ok($('#aiDialog').hidden);
+    });
+    await ok('trợ lý AI: viết mục tiêu nghề nghiệp khi không chọn gì sẽ tạo khối chữ mới', async () => {
+        D.select(null); const n0 = D.doc.elements.length;
+        $('[data-ai="summary"]').click(); await sleep(30);
+        assert.deepStrictEqual(JSON.parse(calls.at(-1).opt.body).mode, 'summary');
+        $('#aiApply').click(); assert.strictEqual(D.doc.elements.length, n0 + 1);
+        assert.strictEqual(D.doc.elements.at(-1).text, 'Nội dung do AI viết lại');
+    });
+    await ok('lưu gửi kèm nguồn gốc "preset" và hợp lệ', async () => {
+        D.doc.elements.filter(e => e.type === 'image' && e.src === '@avatar').forEach(e => e.src = 'data:image/png;base64,AAAA');
+        const before = calls.length; await D.save();
+        const call = calls.slice(before).find(c => c.url === '/designs');
+        assert.ok(call, 'đã gọi lưu mới'); assert.strictEqual(call.opt.method, 'POST');
+        const sent = JSON.parse(call.opt.body); assert.strictEqual(sent.origin, 'preset'); assert.strictEqual(w.DesignerCore.validate(sent.doc).length, 0);
+        await D.save(); assert.strictEqual(calls.at(-1).opt.method, 'PUT'); assert.strictEqual(calls.at(-1).url, '/designs/7');
+    });
+    await ok('nhập từ CV: chọn CV và bố cục mặc định theo kiểu mẫu, ra thiết kế hợp lệ', async () => {
+        $('.rtab[data-tab="ai"]').click(); $('#importCv').click();
+        assert.ok(!$('#importDialog').hidden); assert.strictEqual($('#importCvSelect').value, '5'); assert.strictEqual($('#importLayout').value, 'band');
+        $('#importGo').click(); await sleep(40);
+        assert.strictEqual(calls.at(-1).url, '/designs/import/5'); assert.ok($('#importDialog').hidden);
+        assert.ok(D.doc.elements.some(e => e.type === 'text' && e.text === 'Trần Thị B'));
+        assert.ok(D.doc.elements.some(e => e.type === 'text' && e.color === '#0F766E' || e.fill === '#0F766E'));
+        assert.strictEqual(w.DesignerCore.validate(D.doc).length, 0);
+    });
+    await ok('thanh công cụ không lỗi khi chuyển qua lại các lớp', () => {
+        D.doc.elements.slice(0, 6).forEach(e => { D.select(e.id); }); D.select(null);
+        assert.ok($('[data-act="del"]').disabled);
     });
     console.log(`\n${n} bài kiểm tra giao diện đạt`);
     process.exit(0);

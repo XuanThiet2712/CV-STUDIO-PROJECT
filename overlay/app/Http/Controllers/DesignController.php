@@ -3,8 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\DesignRequest;
+use App\Models\Cv;
 use App\Models\Design;
+use App\Services\AiService;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class DesignController extends Controller
 {
@@ -23,7 +26,7 @@ class DesignController extends Controller
     {
         $preset = in_array($request->query('preset'), self::PRESETS, true) ? $request->query('preset') : 'blank';
 
-        return view('designs.editor', ['design' => new Design(['title' => 'Thiết kế chưa đặt tên']), 'preset' => $preset]);
+        return view('designs.editor', ['design' => new Design(['title' => 'Thiết kế chưa đặt tên']), 'preset' => $preset, 'origin' => $preset === 'blank' ? 'scratch' : 'preset', 'cvs' => $this->cvOptions($request)]);
     }
 
     public function store(DesignRequest $request)
@@ -40,7 +43,7 @@ class DesignController extends Controller
             return $this->tooBigResponse();
         }
 
-        $design = Design::create(['user_id' => $user->id, 'title' => $data['title'], 'doc' => $data['doc'], 'thumb' => $data['thumb'] ?? null]);
+        $design = Design::create(['user_id' => $user->id, 'title' => $data['title'], 'doc' => $data['doc'], 'thumb' => $data['thumb'] ?? null, 'origin' => $data['origin'] ?? 'preset']);
 
         return response()->json(['id' => $design->id, 'edit' => route('designs.edit', $design)]);
     }
@@ -49,7 +52,7 @@ class DesignController extends Controller
     {
         $this->own($request, $design);
 
-        return view('designs.editor', ['design' => $design, 'preset' => null]);
+        return view('designs.editor', ['design' => $design, 'preset' => null, 'origin' => $design->origin, 'cvs' => $this->cvOptions($request)]);
     }
 
     public function update(DesignRequest $request, Design $design)
@@ -61,9 +64,39 @@ class DesignController extends Controller
             return $this->tooBigResponse();
         }
 
-        $design->update(['title' => $data['title'], 'doc' => $data['doc'], 'thumb' => $data['thumb'] ?? $design->thumb]);
+        // Nguồn gốc chỉ đi một chiều: đã là mẫu có sẵn, nhập từ CV hoặc đã mua thì không quay lại thành "tự thiết kế"
+        $origin = $design->origin === 'scratch' ? ($data['origin'] ?? 'scratch') : $design->origin;
+        $design->update(['title' => $data['title'], 'doc' => $data['doc'], 'thumb' => $data['thumb'] ?? $design->thumb, 'origin' => $origin]);
 
         return response()->json(['id' => $design->id, 'edit' => route('designs.edit', $design)]);
+    }
+
+    public function ai(Request $request, AiService $ai)
+    {
+        $data = $request->validate([
+            'mode' => ['required', Rule::in(array_keys(AiService::REWRITE))],
+            'text' => ['required', 'string', 'max:3000'],
+        ]);
+
+        if (! config('ai.key')) {
+            return response()->json(['message' => 'Chưa cấu hình GEMINI_API_KEY trong file .env.'], 422);
+        }
+
+        try {
+            return response()->json(['result' => $ai->rewrite($data['mode'], $data['text'])]);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return response()->json(['message' => 'Không gọi được AI. Hãy thử lại sau.'], 502);
+        }
+    }
+
+    public function importCv(Request $request, Cv $cv)
+    {
+        abort_unless($cv->user_id === $request->user()->id, 403);
+        $cv->loadMissing('template');
+
+        return response()->json(['data' => $cv->data, 'color' => $cv->color, 'font' => $cv->font, 'style' => $cv->template?->style ?? 'classic']);
     }
 
     public function destroy(Request $request, Design $design)
@@ -87,6 +120,12 @@ class DesignController extends Controller
         $copy->save();
 
         return redirect()->route('designs.edit', $copy)->with('status', 'Đã nhân bản thiết kế.');
+    }
+
+    private function cvOptions(Request $request): array
+    {
+        return Cv::with('template')->where('user_id', $request->user()->id)->latest('updated_at')->get()
+            ->map(fn ($cv) => ['id' => $cv->id, 'title' => $cv->title, 'style' => $cv->template?->style ?? 'classic'])->all();
     }
 
     private function own(Request $request, Design $design): void

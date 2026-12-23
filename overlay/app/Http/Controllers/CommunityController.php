@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Cv;
 use App\Models\CvListing;
+use App\Models\Design;
 use App\Models\ListingOrder;
 use App\Models\Template;
 use Illuminate\Http\Request;
@@ -75,6 +76,10 @@ class CommunityController extends Controller
     {
         abort_unless($order->user_id === $request->user()->id && $order->status === 'paid', 403);
 
+        if ($order->listing->kind === 'design') {
+            return $this->claimDesign($request, $order);
+        }
+
         if ($order->cv_id && ($cv = Cv::where('user_id', $order->user_id)->find($order->cv_id))) {
             return redirect()->route('cvs.edit', $cv);
         }
@@ -95,5 +100,28 @@ class CommunityController extends Controller
         $order->update(['cv_id' => $cv->id]);
 
         return redirect()->route('cvs.edit', $cv)->with('status', 'Đã tạo bản sao trong tài khoản của bạn. Hãy điền thông tin cá nhân và chỉnh lại cho phù hợp.');
+    }
+
+    private function claimDesign(Request $request, ListingOrder $order)
+    {
+        if ($order->design_id && ($existing = Design::where('user_id', $order->user_id)->find($order->design_id))) {
+            return redirect()->route('designs.edit', $existing);
+        }
+
+        if (Design::where('user_id', $order->user_id)->count() >= 30) {
+            return back()->with('status', 'Bạn đã đạt tối đa 30 thiết kế. Hãy xóa bớt rồi nhận lại.');
+        }
+
+        $listing = $order->listing;
+        $design = Design::create([
+            'user_id' => $order->user_id,
+            'title' => mb_substr($listing->title, 0, 80).' (đã mua)',
+            'doc' => $listing->design_doc,
+            'thumb' => $listing->thumb,
+            'origin' => 'purchased',
+        ]);
+        $order->update(['design_id' => $design->id]);
+
+        return redirect()->route('designs.edit', $design)->with('status', 'Đã thêm thiết kế vào tài khoản. Bạn sửa được chữ, ảnh và màu. Thiết kế đã mua không được bán lại.');
     }
 }

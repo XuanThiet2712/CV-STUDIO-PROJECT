@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class ListingOrder extends Model
 {
-    protected $fillable = ['user_id', 'listing_id', 'price', 'seller_amount', 'status', 'cv_id'];
+    protected $fillable = ['user_id', 'listing_id', 'price', 'seller_amount', 'status', 'cv_id', 'design_id'];
 
     public function listing()
     {

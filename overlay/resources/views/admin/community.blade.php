@@ -24,11 +24,12 @@
                 <div><strong>{{ $listing->title }}</strong> · {{ $listing->priceLabel() }} · {{ $listing->user->name }}
                     <div class="small text-secondary" style="white-space: pre-line">{{ $listing->description }}</div></div>
             </div>
-            <details class="my-2"><summary class="small">Xem toàn bộ nội dung trước khi duyệt</summary>
+            @if ($listing->kind === 'design' && $listing->design_doc)<div class="design-view my-2" data-doc="{{ json_encode($listing->design_doc) }}"></div><p class="small text-secondary">Thiết kế tự vẽ từ trang trắng, không trùng nội dung mẫu có sẵn (đã kiểm tra khi gửi duyệt).</p>@endif
+            @if ($listing->kind !== 'design')<details class="my-2"><summary class="small">Xem toàn bộ nội dung trước khi duyệt</summary>
                 @foreach ($listing->data as $key => $value)
                     <div class="small mt-2"><strong>{{ \App\Models\CvListing::SECTIONS[$key] ?? 'Vị trí' }}</strong><div style="white-space: pre-line">{{ $value }}</div></div>
                 @endforeach
-            </details>
+            </details>@endif
             <div class="d-flex flex-wrap gap-2">
                 <form method="post" action="{{ route('admin.community.listings.decide', ['listing' => $listing, 'decision' => 'approved']) }}">@csrf @method('PUT')<button class="btn btn-sm btn-primary">Duyệt</button></form>
                 <form class="d-flex gap-2" method="post" action="{{ route('admin.community.listings.decide', ['listing' => $listing, 'decision' => 'rejected']) }}">@csrf @method('PUT')
@@ -68,4 +69,8 @@
     @endforelse
 </div>
 <p class="small text-secondary mt-3">Số "đã ghi nhận" là tổng tiền người bán được nhận. Web chưa theo dõi các lần chuyển tiền cho người bán, bạn tự ghi lại các khoản đã chi.</p>
+@if ($listings->contains('kind', 'design'))
+<script src="{{ asset('js/designer-core.js') }}?v=2"></script>
+<script>document.querySelectorAll('.design-view').forEach(b => DesignerCore.renderInto(b, DesignerCore.normalize(JSON.parse(b.dataset.doc)), 420));</script>
+@endif
 @endsection

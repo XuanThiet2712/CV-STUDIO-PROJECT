@@ -492,4 +492,150 @@ class ExampleTest extends TestCase
         }
         $this->postJson('/designs', ['title' => 'Thua', 'doc' => $this->sampleDoc()])->assertStatus(422);
     }
+
+    private function docWith(array $texts): array
+    {
+        $base = $this->sampleDoc()['elements'][0];
+
+        return ['v' => 1, 'page' => ['bg' => '#ffffff'], 'elements' => array_map(
+            fn ($text, $i) => array_merge($base, ['id' => 'e'.($i + 1), 'text' => $text, 'y' => 10 + $i * 50]),
+            $texts, array_keys($texts)
+        )];
+    }
+
+    private function scratchDesign(User $user, array $texts, array $extra = []): Design
+    {
+        return Design::create($extra + ['user_id' => $user->id, 'title' => 'Ve tay', 'origin' => 'scratch',
+            'thumb' => 'data:image/jpeg;base64,/9j/4AAQkZJRg==', 'doc' => $this->docWith($texts)]);
+    }
+
+    public function test_design_origin_only_moves_away_from_scratch(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        $this->postJson('/designs', ['title' => 'A', 'doc' => $this->sampleDoc()])->assertOk();
+        $this->assertSame('preset', Design::first()->origin, 'thiếu nguồn gốc thì coi là không bán được');
+
+        $this->postJson('/designs', ['title' => 'B', 'doc' => $this->sampleDoc(), 'origin' => 'scratch'])->assertOk();
+        $scratch = Design::where('title', 'B')->first();
+        $this->assertSame('scratch', $scratch->origin);
+
+        $this->putJson("/designs/{$scratch->id}", ['title' => 'B', 'doc' => $this->sampleDoc(), 'origin' => 'import'])->assertOk();
+        $this->assertSame('import', $scratch->fresh()->origin);
+        $this->putJson("/designs/{$scratch->id}", ['title' => 'B', 'doc' => $this->sampleDoc(), 'origin' => 'scratch'])->assertOk();
+        $this->assertSame('import', $scratch->fresh()->origin, 'không quay lại thành tự thiết kế');
+
+        $this->postJson('/designs', ['title' => 'C', 'doc' => $this->sampleDoc(), 'origin' => 'purchased'])->assertStatus(422);
+    }
+
+    public function test_designer_ai_endpoint_validates_and_calls_the_service(): void
+    {
+        $this->postJson('/designs/ai', ['mode' => 'improve', 'text' => 'x'])->assertUnauthorized();
+        $this->actingAs(User::factory()->create());
+
+        $this->postJson('/designs/ai', ['mode' => 'hack', 'text' => 'x'])->assertStatus(422);
+        $this->postJson('/designs/ai', ['mode' => 'improve', 'text' => ''])->assertStatus(422);
+
+        config(['ai.key' => null]);
+        $this->postJson('/designs/ai', ['mode' => 'improve', 'text' => 'Xin chao'])->assertStatus(422)->assertJsonFragment(['message' => 'Chưa cấu hình GEMINI_API_KEY trong file .env.']);
+
+        config(['ai.key' => 'test-key']);
+        \Illuminate\Support\Facades\Http::fake(['generativelanguage.googleapis.com/*' => \Illuminate\Support\Facades\Http::response(
+            ['candidates' => [['content' => ['parts' => [['text' => 'Ket qua AI']]]]]])]);
+        $this->postJson('/designs/ai', ['mode' => 'improve', 'text' => 'Xin chao'])->assertOk()->assertJson(['result' => 'Ket qua AI']);
+        \Illuminate\Support\Facades\Http::assertSent(fn ($r) => str_contains($r->body(), 'Xin chao') && $r->hasHeader('x-goog-api-key', 'test-key'));
+    }
+
+    public function test_import_endpoint_returns_only_own_cv(): void
+    {
+        $owner = User::factory()->create();
+        $cv = Cv::create(['user_id' => $owner->id, 'title' => 'CV A', 'color' => '#0F766E', 'font' => 'Georgia', 'layout' => 'one', 'data' => ['name' => 'A', 'job' => 'Ke toan']]);
+
+        $this->actingAs(User::factory()->create())->getJson("/designs/import/{$cv->id}")->assertForbidden();
+        $this->actingAs($owner)->getJson("/designs/import/{$cv->id}")->assertOk()
+            ->assertJson(['color' => '#0F766E', 'font' => 'Georgia', 'style' => 'classic', 'data' => ['job' => 'Ke toan']]);
+        $this->get('/designs/create?preset=blank')->assertOk()->assertSee('Nhập từ CV của tôi')->assertSee('Trợ lý AI')->assertSee('Hoàn tác');
+    }
+
+    public function test_preset_fingerprint_detects_copied_sample_text(): void
+    {
+        $this->assertTrue(\App\Support\PresetFingerprint::matches($this->docWith(['ART DIRECTOR', 'Chuyên viên Marketing', 'Noi dung rieng'])));
+        $this->assertFalse(\App\Support\PresetFingerprint::matches($this->docWith(['ART DIRECTOR', 'Noi dung rieng', 'Khac nua'])));
+    }
+
+    public function test_only_original_designs_can_be_listed_for_sale(): void
+    {
+        $seller = $this->makeApprovedSeller();
+        $ok = ['title' => 'Mau', 'description' => 'Mo ta', 'price' => 40000, 'confirm' => '1'];
+        $texts = ['Tieu de rieng', 'Noi dung rieng', 'Dong ba', 'Dong bon', 'Dong nam'];
+
+        $this->actingAs(User::factory()->create())->get('/seller/designs/create')->assertForbidden();
+
+        $preset = $this->scratchDesign($seller, $texts, ['origin' => 'preset']);
+        $import = $this->scratchDesign($seller, $texts, ['origin' => 'import']);
+        $bought = $this->scratchDesign($seller, $texts, ['origin' => 'purchased']);
+        $noThumb = $this->scratchDesign($seller, $texts, ['thumb' => null]);
+        $few = $this->scratchDesign($seller, ['Chi', 'Hai dong']);
+        $copied = $this->scratchDesign($seller, ['ART DIRECTOR', 'Chuyên viên Marketing', 'Dong ba', 'Dong bon', 'Dong nam']);
+
+        $this->actingAs($seller)->get('/seller/designs/create')->assertOk();
+        foreach ([$preset, $import, $bought, $noThumb, $few, $copied] as $design) {
+            $this->post('/seller/designs', $ok + ['design_id' => $design->id])->assertSessionHasErrors('design_id');
+        }
+        $this->post('/seller/designs', ['design_id' => $preset->id, 'title' => 'x', 'description' => 'x', 'price' => 40000])->assertSessionHasErrors('confirm');
+        $this->assertSame(0, \App\Models\CvListing::count());
+
+        $good = $this->scratchDesign($seller, $texts);
+        $this->post('/seller/designs', $ok + ['design_id' => $good->id])->assertRedirect('/seller');
+        $listing = \App\Models\CvListing::first();
+        $this->assertSame('design', $listing->kind);
+        $this->assertSame('pending', $listing->status);
+        $this->assertSame('Noi dung rieng', $listing->design_doc['elements'][1]['text']);
+    }
+
+    public function test_design_listing_hides_source_until_purchase_then_copy_is_not_sellable(): void
+    {
+        config(['community.commission' => 20]);
+        $seller = $this->makeApprovedSeller();
+        $design = $this->scratchDesign($seller, ['Tieu de rieng', 'BI_MAT_THIET_KE', 'Dong ba', 'Dong bon', 'Dong nam']);
+        $admin = $this->makeAdmin();
+
+        $this->actingAs($seller)->post('/seller/designs', ['design_id' => $design->id, 'title' => 'Mau ve tay', 'description' => 'Mo ta', 'price' => 40000, 'confirm' => '1']);
+        $listing = \App\Models\CvListing::first();
+        $this->actingAs($admin)->get('/admin/community')->assertOk()->assertSee('design-view', false)->assertSee('Mau ve tay');
+        $this->put("/admin/community/listings/{$listing->id}/approved")->assertRedirect();
+
+        $buyer = User::factory()->create();
+        $this->actingAs($buyer)->get('/community')->assertSee('Mau ve tay')->assertSee('design-thumb', false)->assertDontSee('BI_MAT_THIET_KE');
+        $this->get("/community/{$listing->id}")->assertOk()->assertSee('Thiết kế tự do')->assertDontSee('BI_MAT_THIET_KE');
+
+        $this->post("/community/{$listing->id}/buy")->assertRedirect();
+        $order = \App\Models\ListingOrder::first();
+        $this->post("/purchases/{$order->id}/claim")->assertForbidden();
+        $this->actingAs($admin)->put("/admin/community/orders/{$order->id}/approve");
+
+        $this->actingAs($buyer)->post("/purchases/{$order->id}/claim")->assertRedirect();
+        $copy = Design::where('user_id', $buyer->id)->first();
+        $this->assertSame('purchased', $copy->origin);
+        $this->assertSame('BI_MAT_THIET_KE', $copy->doc['elements'][1]['text']);
+        $this->assertSame($copy->id, $order->fresh()->design_id);
+        $this->post("/purchases/{$order->id}/claim")->assertRedirect("/designs/{$copy->id}/edit");
+        $this->assertSame(1, Design::where('user_id', $buyer->id)->count());
+
+        \App\Models\SellerProfile::create(['user_id' => $buyer->id, 'status' => 'approved', 'pitch' => 'x', 'payout_info' => 'x']);
+        $this->post('/seller/designs', ['design_id' => $copy->id, 'title' => 'Ban lai', 'description' => 'x', 'price' => 40000, 'confirm' => '1'])->assertSessionHasErrors('design_id');
+        $this->assertSame(1, \App\Models\CvListing::count());
+        $this->putJson("/designs/{$copy->id}", ['title' => 'x', 'doc' => $this->sampleDoc(), 'origin' => 'scratch'])->assertOk();
+        $this->assertSame('purchased', $copy->fresh()->origin);
+    }
+
+    public function test_workspace_sidebar_is_shown_on_account_pages(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        foreach (['/dashboard', '/cvs', '/designs', '/orders', '/favorites', '/seller', '/purchases'] as $url) {
+            $this->get($url)->assertOk()->assertSee('ws-nav', false)->assertSee('Thiết kế tự do');
+        }
+    }
 }

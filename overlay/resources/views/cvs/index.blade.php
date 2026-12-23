@@ -1,7 +1,7 @@
-@extends('layouts.app')
+@extends('layouts.workspace')
 @section('title', 'CV của tôi')
 
-@section('content')
+@section('workspace')
 @if (session('status'))<div class="alert alert-success">{{ session('status') }}</div>@endif
 <div class="d-flex justify-content-between mb-4">
     <h1 class="h3 fw-bold">CV của tôi</h1>

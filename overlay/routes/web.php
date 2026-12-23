@@ -81,7 +81,11 @@ Route::middleware('auth')->group(function () {
     Route::get('/purchases/{order}', [CommunityController::class, 'orderShow'])->name('community.orders.show');
     Route::post('/purchases/{order}/claim', [CommunityController::class, 'claim'])->name('community.claim');
     Route::post('/community/{listing}/buy', [CommunityController::class, 'buy'])->name('community.buy');
+    Route::post('/designs/ai', [DesignController::class, 'ai'])->middleware('throttle:12,1')->name('designs.ai');
+    Route::get('/designs/import/{cv}', [DesignController::class, 'importCv'])->name('designs.import');
     Route::resource('designs', DesignController::class)->except('show');
+    Route::get('/seller/designs/create', [SellerController::class, 'createDesignListing'])->name('seller.designs.create');
+    Route::post('/seller/designs', [SellerController::class, 'storeDesignListing'])->name('seller.designs.store');
     Route::post('/designs/{design}/duplicate', [DesignController::class, 'duplicate'])->name('designs.duplicate');
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 });

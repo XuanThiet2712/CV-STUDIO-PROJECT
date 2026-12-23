@@ -1,7 +1,7 @@
-@extends('layouts.app')
+@extends('layouts.workspace')
 @section('title', 'Gian hàng của tôi - CV Studio')
 
-@section('content')
+@section('workspace')
 @php($statusText = ['pending' => ['Chờ duyệt', 'wait'], 'approved' => ['Đang bán', 'ok'], 'rejected' => ['Bị từ chối', 'bad'], 'unlisted' => ['Đã gỡ', '']])
 <nav class="crumbs mb-3"><a href="{{ route('home') }}">Trang chủ</a> / Gian hàng của tôi</nav>
 <h1 class="page-title mb-4">Gian hàng của tôi</h1>
@@ -16,12 +16,12 @@
     <p class="small text-secondary">Thu nhập là số tiền sau khi trừ {{ $commission }}% phí nền tảng. Việc chuyển tiền cho bạn do quản trị viên thực hiện thủ công vào tài khoản bạn đã đăng ký.</p>
     <div class="d-flex justify-content-between align-items-baseline mb-3">
         <h2 class="h5 fw-bold mb-0">CV của tôi trên cửa hàng</h2>
-        <a class="btn btn-primary" href="{{ route('seller.listings.create') }}">Đăng CV mới</a>
+        <div class="d-flex gap-2"><a class="btn btn-outline-primary" href="{{ route('seller.designs.create') }}">Đăng thiết kế</a><a class="btn btn-primary" href="{{ route('seller.listings.create') }}">Đăng CV mới</a></div>
     </div>
     @forelse ($listings as $listing)
         <div class="card py-3 flex-row justify-content-between align-items-center gap-3">
             <div>
-                <a class="fw-semibold text-dark" href="{{ route('community.show', $listing) }}">{{ $listing->title }}</a>
+                <a class="fw-semibold text-dark" href="{{ route('community.show', $listing) }}">{{ $listing->title }}</a>@if ($listing->kind === 'design') <span class="chip">Thiết kế tự do</span>@endif
                 <div class="small text-secondary">{{ $listing->priceLabel() }} · {{ $salesCount[$listing->id] ?? 0 }} lượt bán @if ($listing->review_note) · Lý do từ chối: {{ $listing->review_note }}@endif</div>
             </div>
             <div class="d-flex align-items-center gap-3">

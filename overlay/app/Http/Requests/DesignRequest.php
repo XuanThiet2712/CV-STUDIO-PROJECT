@@ -25,6 +25,7 @@ class DesignRequest extends FormRequest
 
         return [
             'title' => ['required', 'string', 'max:100'],
+            'origin' => ['nullable', 'in:scratch,preset,import'],
             'thumb' => ['nullable', 'string', 'max:120000', $image],
             'doc' => ['required', 'array'],
             'doc.v' => ['required', 'integer', 'in:1'],

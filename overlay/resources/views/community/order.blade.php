@@ -28,7 +28,7 @@
         @endunless
         <div class="d-flex flex-wrap justify-content-center gap-3 mt-4">
             @if ($paid)
-                <form method="post" action="{{ route('community.claim', $order) }}">@csrf<button class="btn btn-primary">{{ $order->cv_id ? 'Mở bản sao của tôi' : 'Nhận bản sao về tài khoản' }}</button></form>
+                <form method="post" action="{{ route('community.claim', $order) }}">@csrf<button class="btn btn-primary">{{ ($order->cv_id || $order->design_id) ? 'Mở bản sao của tôi' : 'Nhận bản sao về tài khoản' }}</button></form>
             @endif
             <a class="btn btn-outline-primary" href="{{ route('community.purchases') }}">Tất cả CV đã mua</a>
             <a class="btn btn-outline-primary" href="{{ route('community.index') }}">Xem thêm CV</a>

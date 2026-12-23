@@ -1,7 +1,7 @@
-@extends('layouts.app')
+@extends('layouts.workspace')
 @section('title', 'Mẫu yêu thích')
 
-@section('content')
+@section('workspace')
 <h1 class="h3 fw-bold mb-4">Mẫu yêu thích</h1>
 <div class="row g-4">
     @forelse ($templates as $template)
